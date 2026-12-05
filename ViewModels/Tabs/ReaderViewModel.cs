@@ -420,22 +420,48 @@ public partial class ReaderViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Builds the synthesis progress text with skip counter and per-fragment speed.</summary>
+    /// <summary>Builds the synthesis progress text with skip counter and ETAs.</summary>
     private static string BuildSynthesisText(BookExportProgress progress)
     {
         var text =
-            $"Синтезуємо: фрагментів готово {progress.CompletedFragments} · частина {progress.CurrentPart:000}…";
+            $"Синтезуємо: готово {progress.CompletedFragments} · частина {progress.CurrentPart:000}…";
         if (progress.SkippedFragments > 0)
         {
             text += $" (пропущено {progress.SkippedFragments})";
         }
 
-        if (progress.AverageSecondsPerFragment > 0)
+        if (progress.EstimatedRemainingTotalSeconds > 0)
+        {
+            text += $" · до кінця ~{FormatDuration(progress.EstimatedRemainingTotalSeconds)}";
+        }
+
+        if (progress.EstimatedRemainingPartSeconds > 0)
+        {
+            text += $" (частина ~{FormatDuration(progress.EstimatedRemainingPartSeconds)})";
+        }
+
+        if (progress.EstimatedRemainingTotalSeconds <= 0 && progress.AverageSecondsPerFragment > 0)
         {
             text += $" · ~{progress.AverageSecondsPerFragment:0.0} с/фрагмент";
         }
 
         return text;
+    }
+
+    /// <summary>Formats a duration for the progress line (Ukrainian, compact).</summary>
+    private static string FormatDuration(double seconds)
+    {
+        var rounded = (long)Math.Round(seconds);
+        if (rounded < 60)
+        {
+            return $"{rounded} с";
+        }
+
+        var minutes = rounded / 60;
+        var rest = rounded % 60;
+        return minutes < 60
+            ? $"{minutes} хв {rest} с"
+            : $"{minutes / 60} год {minutes % 60} хв";
     }
 
     private bool CanProcess() => !IsProcessing && _sourcePdfPath is not null;

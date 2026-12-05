@@ -54,7 +54,7 @@
 | 36 | Settings: audio output folder via «Оглянути…» and via a typed path | After «Зберегти» the value persists; invalid (relative/unwritable) paths are rejected with a Ukrainian error; Reader and Quick TTS write into the chosen folder |
 | 37 | Reader: one fragment fails synthesis (temporarily break a voice or the server) | The fragment is retried 3 times, then skipped (`… (пропущено 1)` in the progress line, a warning in the log); the book continues and finishes |
 | 38 | Reader: some parts already exist in the output folder | Numbering starts after the last existing part; the final status notes the start number |
-| 39 | Reader: long book | The progress line shows the average synthesis time (`~X с/фрагмент`); memory stays bounded (parts appear as they are finished) |
+| 39 | Reader: long book | The progress line shows the estimated time left for the whole book (`до кінця ~…`) and for the current part (`частина ~…`); memory stays bounded (parts appear as they are finished) |
 | 40 | Reader: cancel in the middle of a book | Finished parts stay in the folder; `{Book}.manifest.json` next to them lists exactly those parts, their fragment counts, the last completed fragment and a settings snapshot; the unfinished part is not in the manifest |
 | 41 | Reader: resume after a cancel | Picking the same PDF shows the **«Продовжити»** (Resume) button with the manifest summary; resume synthesizes only the remaining fragments, parts continue numbering; changing settings or the PDF size/date shows the mismatch error and asks to start with «Обробити» instead |
 

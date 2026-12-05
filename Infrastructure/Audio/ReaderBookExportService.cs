@@ -109,22 +109,53 @@ public sealed class ReaderBookExportService : IReaderBookExportService
                 request.BaseName, resumeSeen, resume.Parts.Count);
         }
 
-        var completedFragments = resume?.LastCompletedFragment ?? 0;
+        var sessionCompletedAtStart = resume?.LastCompletedFragment ?? 0;
+        var completedFragments = sessionCompletedAtStart;
         var skippedFragments = resume?.SkippedFragments ?? 0;
         // Fragments encountered in this run. It is incremented only after a fragment
         // is resumed-skipped, synthesized, or failed — never before synthesis — so a
         // fragment cancelled mid-synthesis is not lost on the next resume.
         var fragmentsSeen = 0;
+        var currentPartChars = 0;
         var stopwatch = Stopwatch.StartNew();
+
+        // ETA extrapolation state: characters parsed so far and per-page / per-fragment sizes.
+        var totalCharsParsed = 0;
+        var pagesParsed = 0;
+        var fragmentedChars = 0;
+        var fragmentedCount = 0;
+        int? totalPagesForEta = null;
 
         BookExportProgress Report(BookExportStage stage, int currentPage, int? pages)
         {
-            var average = completedFragments > 0
-                ? stopwatch.Elapsed.TotalSeconds / completedFragments
+            var sessionCompleted = completedFragments - sessionCompletedAtStart;
+            var average = sessionCompleted > 0
+                ? stopwatch.Elapsed.TotalSeconds / sessionCompleted
                 : 0d;
+
+            var etaTotal = 0d;
+            var etaPart = 0d;
+            if (average > 0 && fragmentedCount > 0 && pagesParsed > 0 &&
+                totalPagesForEta is > 0)
+            {
+                var avgCharsPerFragment = fragmentedChars / (double)fragmentedCount;
+                if (avgCharsPerFragment > 0)
+                {
+                    var avgCharsPerPage = totalCharsParsed / (double)pagesParsed;
+                    var estimatedTotalFragments =
+                        avgCharsPerPage * totalPagesForEta.Value / avgCharsPerFragment;
+                    var remainingFragments = Math.Max(0d, estimatedTotalFragments - fragmentsSeen);
+                    etaTotal = remainingFragments * average;
+
+                    var remainingCharsInPart =
+                        Math.Max(0, request.TargetPartChars - currentPartChars);
+                    etaPart = remainingCharsInPart / avgCharsPerFragment * average;
+                }
+            }
+
             return new BookExportProgress(
                 stage, currentPage, pages, completedFragments, skippedFragments,
-                average, partNumber, completedParts.Count);
+                average, etaTotal, etaPart, partNumber, completedParts.Count);
         }
 
         var sourceInfo = new FileInfo(request.SourcePdfPath);
@@ -169,7 +200,6 @@ public sealed class ReaderBookExportService : IReaderBookExportService
         WavStreamWriter? writer = null;
         FileStream? partStream = null;
         string? tempWavPath = null;
-        var currentPartChars = 0;
         var fragmentsInCurrentPart = 0;
 
         try
@@ -185,10 +215,15 @@ public sealed class ReaderBookExportService : IReaderBookExportService
                 var batch = await _apiClient.ParseFileRangeAsync(
                     fileStream, fileName, startPage, request.PageBatchSize, cancellationToken).ConfigureAwait(false);
                 totalPages = batch.TotalPages ?? (startPage + request.PageBatchSize);
+                totalPagesForEta = batch.TotalPages;
+                totalCharsParsed += (batch.Text ?? string.Empty).Length;
+                pagesParsed += Math.Min(request.PageBatchSize, totalPages.Value - startPage);
 
                 var fragments = _textChunker.Split(
                     batch.Text ?? string.Empty,
                     request.Chunking);
+                fragmentedChars += fragments.Sum(fragment => fragment.Text.Length);
+                fragmentedCount += fragments.Count;
 
                 foreach (var fragment in fragments)
                 {

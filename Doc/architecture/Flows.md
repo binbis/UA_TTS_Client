@@ -84,7 +84,7 @@ If initialization throws, the server status becomes an error with the text «П�
 1. Voice, speed, chunking and format come from `SettingsViewModel` (the same values as Quick TTS); the output folder is `AudioOutputPath.Resolve(settings.AudioOutputDirectory)`. No dialog is shown.
 2. The PDF is parsed in batches of 100 pages: `ITtsApiClient.ParseFileRangeAsync` → `POST /api/parse_file` with `start_page`/`page_count`; the response carries `total_pages`. Each page batch is chunked with `ITextChunker` (the settings mode). No fragments at all → «У файлі не знайдено текстового шару (можливо, це сканований PDF). OCR не підтримується.».
 3. Fragments are synthesized sequentially (retry ×3) and appended to the current part through `WavStreamWriter` (streamed to a hidden `.tmp.wav`, same WAV layout as `WavAudioConcatenator`, no in-memory accumulation). When a part reaches about 12 000 characters it is closed: WAV is renamed to `{Book}_001.wav`, MP3 goes through `ITtsApiClient.ConvertAsync` and is written atomically to `{Book}_001.mp3`.
-4. Progress (`BookExportProgress`) is shown as parsing/synthesis/part texts. Cancel (the command's token) stops the loop and deletes the unfinished `.tmp.wav`; finished parts stay in the folder.
+4. Progress (`BookExportProgress`) is shown as parsing/synthesis/part texts. Synthesis shows the estimated time left for the whole book (extrapolated from parsed pages and the average synthesis rate) and for the current part, plus a skip counter. Cancel (the command's token) stops the loop and deletes the unfinished `.tmp.wav`; finished parts stay in the folder.
 
 ## 6. Settings
 
