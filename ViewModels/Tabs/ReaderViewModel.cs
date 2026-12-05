@@ -28,6 +28,7 @@ public partial class ReaderViewModel : ViewModelBase
     private readonly IFileOpenDialogService _fileOpenDialog;
     private readonly IReaderBookExportService _bookExport;
     private readonly IReaderManifestStore _manifestStore;
+    private readonly ITextChunker _textChunker;
     private readonly SettingsViewModel _settings;
     private readonly ILogger<ReaderViewModel> _logger;
 
@@ -42,6 +43,7 @@ public partial class ReaderViewModel : ViewModelBase
     /// <param name="fileOpenDialog">System file open dialog.</param>
     /// <param name="bookExport">Service that exports the book into audio parts.</param>
     /// <param name="manifestStore">Store for the resume manifest next to the parts.</param>
+    /// <param name="textChunker">Text chunker (its algorithm version gates resume).</param>
     /// <param name="settings">Settings (voice, speed, chunking, format, output folder).</param>
     /// <param name="logger">Logger.</param>
     /// <exception cref="ArgumentNullException">One of the arguments is <see langword="null"/>.</exception>
@@ -49,12 +51,14 @@ public partial class ReaderViewModel : ViewModelBase
         IFileOpenDialogService fileOpenDialog,
         IReaderBookExportService bookExport,
         IReaderManifestStore manifestStore,
+        ITextChunker textChunker,
         SettingsViewModel settings,
         ILogger<ReaderViewModel> logger)
     {
         _fileOpenDialog = fileOpenDialog ?? throw new ArgumentNullException(nameof(fileOpenDialog));
         _bookExport = bookExport ?? throw new ArgumentNullException(nameof(bookExport));
         _manifestStore = manifestStore ?? throw new ArgumentNullException(nameof(manifestStore));
+        _textChunker = textChunker ?? throw new ArgumentNullException(nameof(textChunker));
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
@@ -386,6 +390,11 @@ public partial class ReaderViewModel : ViewModelBase
             manifest.ExportFormat != _settings.ExportFormat)
         {
             return "Налаштування (голос, швидкість, фрагментація або формат) відрізняються від маніфесту.";
+        }
+
+        if (manifest.ChunkingVersion != _textChunker.AlgorithmVersion)
+        {
+            return "Алгоритм фрагментації оновлено (маніфест створено попередньою версією програми).";
         }
 
         return null;

@@ -43,6 +43,12 @@ public sealed record ReaderManifest
     /// <summary>Chunking mode snapshot from the settings.</summary>
     public TextChunkingMode ChunkingMode { get; init; } = TextChunkingMode.Paragraphs;
 
+    /// <summary>
+    /// Version of the fragmentation algorithm (<see cref="UA_TTS_Client.Core.Interfaces.ITextChunker.AlgorithmVersion"/>)
+    /// that produced the fragment counts. Resume is allowed only when it matches the current version.
+    /// </summary>
+    public int ChunkingVersion { get; init; }
+
     /// <summary>Audio format snapshot from the settings.</summary>
     public AudioExportFormat ExportFormat { get; init; } = AudioExportFormat.Mp3;
 

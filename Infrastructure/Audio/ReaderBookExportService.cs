@@ -89,6 +89,11 @@ public sealed class ReaderBookExportService : IReaderBookExportService
                 part => Path.Combine(outputDirectory, part.FileName)));
         }
 
+        if (resume is not null)
+        {
+            CleanOrphanedParts(outputDirectory, request.BaseName, extension, resume);
+        }
+
         var partNumber = NextFreePartNumber(outputDirectory, request.BaseName, extension);
         if (resume is not null && resume.Parts.Count > 0)
         {
@@ -116,6 +121,12 @@ public sealed class ReaderBookExportService : IReaderBookExportService
         // is resumed-skipped, synthesized, or failed — never before synthesis — so a
         // fragment cancelled mid-synthesis is not lost on the next resume.
         var fragmentsSeen = 0;
+        // Counters committed to the manifest: they advance only when a part is
+        // finalized, so a part interrupted by a cancel or an error is re-synthesized
+        // from its first fragment on the next resume instead of leaving a gap.
+        var committedCompletedFragments = sessionCompletedAtStart;
+        var committedSkippedFragments = skippedFragments;
+        var committedFragmentsSeen = 0;
         var currentPartChars = 0;
         var stopwatch = Stopwatch.StartNew();
 
@@ -174,10 +185,11 @@ public sealed class ReaderBookExportService : IReaderBookExportService
             Voice = request.Voice,
             Speed = request.Speed,
             ChunkingMode = request.Chunking.Mode,
+            ChunkingVersion = _textChunker.AlgorithmVersion,
             ExportFormat = request.Format,
-            LastCompletedFragment = completedFragments,
-            SkippedFragments = skippedFragments,
-            TotalFragmentsSeen = fragmentsSeen,
+            LastCompletedFragment = committedCompletedFragments,
+            SkippedFragments = committedSkippedFragments,
+            TotalFragmentsSeen = committedFragmentsSeen,
             Parts = manifestParts.ToArray(),
             UpdatedAtUtc = DateTimeOffset.UtcNow
         };
@@ -206,6 +218,9 @@ public sealed class ReaderBookExportService : IReaderBookExportService
         {
             var startPage = 0;
             int? totalPages = null;
+            // Last line of the previous batch ending in a hyphen: held back so the
+            // chunker sees the word together with its continuation from the next batch.
+            var pendingTail = string.Empty;
             while (totalPages is null || startPage < totalPages.Value)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -219,8 +234,18 @@ public sealed class ReaderBookExportService : IReaderBookExportService
                 totalCharsParsed += (batch.Text ?? string.Empty).Length;
                 pagesParsed += Math.Min(request.PageBatchSize, totalPages.Value - startPage);
 
+                var text = pendingTail.Length > 0
+                    ? pendingTail + "\n" + (batch.Text ?? string.Empty)
+                    : batch.Text ?? string.Empty;
+                pendingTail = string.Empty;
+                var isLastBatch = startPage + request.PageBatchSize >= totalPages.Value;
+                if (!isLastBatch)
+                {
+                    (text, pendingTail) = SplitPendingTail(text);
+                }
+
                 var fragments = _textChunker.Split(
-                    batch.Text ?? string.Empty,
+                    text,
                     request.Chunking);
                 fragmentedChars += fragments.Sum(fragment => fragment.Text.Length);
                 fragmentedCount += fragments.Count;
@@ -278,6 +303,9 @@ public sealed class ReaderBookExportService : IReaderBookExportService
                         completedParts.Add(finalPath);
                         manifestParts.Add(new ManifestPart(
                             finishedNumber, Path.GetFileName(finalPath), fragmentsInCurrentPart));
+                        committedCompletedFragments = completedFragments;
+                        committedSkippedFragments = skippedFragments;
+                        committedFragmentsSeen = fragmentsSeen;
                         fragmentsInCurrentPart = 0;
                         partNumber++;
                         await WriteManifestQuietlyAsync(cancellationToken).ConfigureAwait(false);
@@ -312,6 +340,9 @@ public sealed class ReaderBookExportService : IReaderBookExportService
                 completedParts.Add(finalPath);
                 manifestParts.Add(new ManifestPart(
                     finishedNumber, Path.GetFileName(finalPath), fragmentsInCurrentPart));
+                committedCompletedFragments = completedFragments;
+                committedSkippedFragments = skippedFragments;
+                committedFragmentsSeen = fragmentsSeen;
                 fragmentsInCurrentPart = 0;
                 partNumber++;
                 await WriteManifestQuietlyAsync(cancellationToken).ConfigureAwait(false);
@@ -456,6 +487,82 @@ public sealed class ReaderBookExportService : IReaderBookExportService
             TryDelete(tempPath);
             throw;
         }
+    }
+
+    /// <summary>
+    /// Splits off the last line when it ends in a hyphen after a letter, so it can be
+    /// prepended to the next page batch and dehyphenated together with its continuation.
+    /// </summary>
+    /// <returns>The text to chunk now and the held-back last line (empty when there is none).</returns>
+    private static (string Text, string Tail) SplitPendingTail(string text)
+    {
+        var trimmedRight = text.TrimEnd('\r', '\n');
+        var lastNewline = trimmedRight.LastIndexOf('\n');
+        var lastLine = lastNewline >= 0 ? trimmedRight[(lastNewline + 1)..] : trimmedRight;
+        var trimmedLine = lastLine.TrimEnd(' ', '\t', '\r');
+        if (trimmedLine.Length < 2 || trimmedLine[^1] != '-' || !char.IsLetter(trimmedLine[^2]))
+        {
+            return (text, string.Empty);
+        }
+
+        var head = lastNewline >= 0 ? trimmedRight[..(lastNewline + 1)] : string.Empty;
+        return (head, lastLine);
+    }
+
+    /// <summary>
+    /// Removes part files and temporary WAV files of this book that the resume manifest
+    /// does not list (for example a part finalized just before a crash, before the manifest
+    /// was written, or a temporary file left by a hard kill). Cleanup failures are logged,
+    /// never thrown: they must not abort the export.
+    /// </summary>
+    private void CleanOrphanedParts(string directory, string baseName, string extension, ReaderManifest resume)
+    {
+        var keep = new HashSet<string>(resume.Parts.Select(part => part.FileName), StringComparer.Ordinal);
+        try
+        {
+            foreach (var path in Directory.EnumerateFiles(directory))
+            {
+                var name = Path.GetFileName(path);
+                var isTempWav = name.StartsWith("." + baseName + "_", StringComparison.Ordinal)
+                    && name.EndsWith(".tmp.wav", StringComparison.OrdinalIgnoreCase);
+                var isOrphanPart = !keep.Contains(name) && IsPartFileName(name, baseName, extension);
+                if (!isTempWav && !isOrphanPart)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    File.Delete(path);
+                    _logger.LogInformation(
+                        "Прибрано незавершену частину книги {BaseName}: {File}", baseName, name);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    _logger.LogWarning(ex, "Не вдалося прибрати незавершену частину книги {BaseName}: {File}", baseName, name);
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning(ex, "Не вдалося переглянути теку частин книги {BaseName}", baseName);
+        }
+    }
+
+    /// <summary>Whether the file name matches the <c>{BaseName}_NNN(.mp3|.wav)</c> part pattern.</summary>
+    private static bool IsPartFileName(string fileName, string baseName, string extension)
+    {
+        var prefix = baseName + "_";
+        var suffix = "." + extension;
+        if (!fileName.StartsWith(prefix, StringComparison.Ordinal)
+            || !fileName.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var middle = fileName[prefix.Length..^suffix.Length];
+        var numberPart = middle.Split('_')[0];
+        return numberPart.Length >= 3 && numberPart.All(char.IsDigit);
     }
 
     /// <summary>Returns the first part number whose plain file does not exist yet.</summary>

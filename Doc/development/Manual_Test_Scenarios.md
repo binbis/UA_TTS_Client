@@ -57,6 +57,8 @@
 | 39 | Reader: long book | The progress line shows the estimated time left for the whole book (`до кінця ~…`) and for the current part (`частина ~…`); memory stays bounded (parts appear as they are finished) |
 | 40 | Reader: cancel in the middle of a book | Finished parts stay in the folder; `{Book}.manifest.json` next to them lists exactly those parts, their fragment counts, the last completed fragment and a settings snapshot; the unfinished part is not in the manifest |
 | 41 | Reader: resume after a cancel | Picking the same PDF shows the **«Продовжити»** (Resume) button with the manifest summary; resume synthesizes only the remaining fragments, parts continue numbering; changing settings or the PDF size/date shows the mismatch error and asks to start with «Обробити» instead |
+| 42 | Quick TTS: text pasted from a PDF with line-break hyphens (`по-\nчалося`, soft hyphen) | The words are spoken as single words (`почалося`), not as two pieces; a spaced dash and a paragraph break are left intact |
+| 43 | Reader: interrupted part, then resume | Cancel (or kill the client) in the middle of a part: the manifest lists only finished parts and the fragment counts of those parts; an orphan part file or `.tmp.wav` left in the folder is removed on resume; the interrupted part is re-synthesized from its first fragment, with no gap in the audio. A manifest written by an older build shows the chunking-version mismatch error on «Продовжити» |
 
 ## Checks before a release
 

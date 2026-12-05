@@ -11,10 +11,21 @@ namespace UA_TTS_Client.Core.Interfaces;
 /// </summary>
 /// <remarks>
 /// The implementation must not depend on the UI, the network, or audio: it is a pure synchronous function
-/// "text → fragments".
+/// "text → fragments". It performs exactly two text transformations: dehyphenation (joining a word split
+/// across a line break) and whitespace normalization.
 /// </remarks>
 public interface ITextChunker
 {
+    /// <summary>
+    /// Version of the fragmentation algorithm.
+    /// </summary>
+    /// <remarks>
+    /// Bump this value on every change that can alter fragment boundaries or counts. The Reader resume
+    /// manifest stores the version it was written with and refuses to resume when it differs from the
+    /// current one, because resume skips fragments by count.
+    /// </remarks>
+    int AlgorithmVersion { get; }
+
     /// <summary>
     /// Splits the text into fragments according to the mode.
     /// </summary>

@@ -42,8 +42,8 @@ public static class DesignData
 
     /// <summary>Reader tab with test data.</summary>
     public static ReaderViewModel Reader { get; } =
-        new(new PreviewFileOpenDialogService(), new PreviewBookExportService(), new PreviewManifestStore(), Settings,
-            NullLogger<ReaderViewModel>.Instance);
+        new(new PreviewFileOpenDialogService(), new PreviewBookExportService(), new PreviewManifestStore(),
+            new PreviewTextChunker(), Settings, NullLogger<ReaderViewModel>.Instance);
 
     /// <summary>Main window ViewModel for the window preview.</summary>
     public static MainWindowViewModel MainWindow { get; } =
@@ -196,6 +196,8 @@ file sealed class PreviewServerProcessService : IServerProcessService
 /// <summary>Fake text chunker for previews.</summary>
 file sealed class PreviewTextChunker : ITextChunker
 {
+    public int AlgorithmVersion => 1;
+
     public IReadOnlyList<TextFragment> Split(string text, TextChunkingOptions options)
         => string.IsNullOrWhiteSpace(text) ? [] : [new TextFragment(1, text.Trim())];
 }

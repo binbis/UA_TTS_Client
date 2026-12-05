@@ -15,11 +15,16 @@ namespace UA_TTS_Client.Infrastructure.Text;
 /// </summary>
 /// <remarks>
 /// <para>Modes: paragraphs, sentences, or packing sentences up to 250 characters.</para>
+/// <para>Before normalization the text is dehyphenated: a word split across a line break
+/// (for example <c>по-&#10;чалося</c> from a PDF) is rejoined, and soft hyphens (U+00AD) are removed.</para>
 /// <para>A sentence is not cut in the middle if it fits within the limit.
 /// An overly long sentence is cut at the last space/comma before the limit.</para>
 /// </remarks>
 public sealed partial class SentenceAwareTextChunker : ITextChunker
 {
+    /// <inheritdoc />
+    public int AlgorithmVersion => 2;
+
     /// <summary>Fragments shorter than this length are merged into their neighbors when possible.</summary>
     private const int MinFragmentLength = 20;
 
@@ -44,7 +49,7 @@ public sealed partial class SentenceAwareTextChunker : ITextChunker
             ? options.MaxChunkLength
             : TextChunkingOptions.DefaultMaxChunkLength;
 
-        var normalized = Normalize(text);
+        var normalized = Normalize(Dehyphenate(text));
         if (normalized.Length == 0)
         {
             return [];
@@ -64,6 +69,35 @@ public sealed partial class SentenceAwareTextChunker : ITextChunker
             : MergeShortFragments(rawFragments, maxLength);
 
         return ToTextFragments(merged);
+    }
+
+    /// <summary>
+    /// Joins words split across a line break and removes soft hyphens.
+    /// </summary>
+    /// <remarks>
+    /// <para>A join happens only for a letter directly followed by <c>-</c> (or a soft hyphen U+00AD),
+    /// a single line break, and a lowercase letter starting the next line, so a spaced dash, a paragraph
+    /// break, and a new sentence or heading are left intact. Soft hyphens anywhere else are removed.</para>
+    /// <para>Genuinely hyphenated compounds broken at the same place (for example <c>синьо-&#10;жовтий</c>)
+    /// are glued as a known, accepted side effect; without a dictionary there is no way to tell them apart.</para>
+    /// <para>The replacement is repeated until stable so a word broken twice (<c>пере-&#10;но-&#10;си</c>)
+    /// is rejoined fully; every match shortens the text, so the loop terminates.</para>
+    /// </remarks>
+    private static string Dehyphenate(string text)
+    {
+        var result = text;
+        while (true)
+        {
+            var next = HyphenatedBreakRegex().Replace(result, "$1$2");
+            if (next.Length == result.Length)
+            {
+                break;
+            }
+
+            result = next;
+        }
+
+        return result.Replace("\u00AD", string.Empty);
     }
 
     /// <summary>
@@ -395,4 +429,9 @@ public sealed partial class SentenceAwareTextChunker : ITextChunker
 
     [GeneratedRegex(@"[ \t]+", RegexOptions.CultureInvariant)]
     private static partial Regex WhitespaceRegex();
+
+    [GeneratedRegex(
+        @"([А-Яа-яІіЇїЄєҐґA-Za-z])(?:-|\u00AD)[ \t]*\r?\n[ \t]*([а-яіїєґa-z])",
+        RegexOptions.CultureInvariant)]
+    private static partial Regex HyphenatedBreakRegex();
 }

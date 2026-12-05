@@ -2,8 +2,8 @@
 
 > **Purpose:** how text is split into fragments before synthesis: the inputs, the three modes and the exact rules.
 > **Audience:** developers and AI agents.
-> **Source of truth:** `Infrastructure/Text/SentenceAwareTextChunker.cs`, `Core/Enums/TextChunkingMode.cs`, `Core/Models/TextChunkingOptions.cs`.
-> **Verified:** 2026-11-03.
+> **Source of truth:** `Infrastructure/Text/SentenceAwareTextChunker.cs`, `Core/Interfaces/ITextChunker.cs` (`AlgorithmVersion`), `Core/Enums/TextChunkingMode.cs`, `Core/Models/TextChunkingOptions.cs`.
+> **Verified:** 2026-12-05.
 
 ## Inputs and outputs
 
@@ -21,6 +21,7 @@
 
 ## Pipeline
 
+0. **Dehyphenate.** A word split across a line break is rejoined: a letter directly followed by `-` (or a soft hyphen U+00AD), a single line break, and a lowercase letter (Cyrillic `а–я` plus `і`, `ї`, `є`, `ґ`, or Latin `a–z`) starting the next line become one word. Soft hyphens anywhere else are removed. A spaced dash, a paragraph break, and an uppercase letter or digit after the break are left intact; a dangling hyphen at the end of the text is kept. A genuinely hyphenated compound broken at the same place (for example `синьо-\nжовтий`) is glued as a known side effect — without a dictionary the two cases cannot be told apart.
 1. **Normalize.** CRLF becomes LF. Runs of line breaks collapse into one. Every other whitespace character becomes a space, and runs of spaces collapse into one. The text is trimmed.
 2. **Paragraphs.** The normalized text is split at line breaks. Every non-empty line is a paragraph.
 3. **Sentences.** A paragraph is split after `.`, `!`, `?` or `…` when the next token starts with an uppercase letter (Cyrillic `А–Я`, `І`, `Ї`, `Є`, `Ґ`, or Latin `A–Z`) or a digit. An opening quote or bracket (`«`, `"`, `'`, `(`, `[`) before that letter is allowed. A lowercase letter after a period does not start a new sentence.
@@ -46,4 +47,5 @@
 - A fragment is never longer than the limit, except when a hard split cannot find a separator. A cut then happens at the limit, which may be in the middle of a word.
 - In `Paragraphs` and `MaxLength` a very short fragment can be joined with the previous one, so the fragment count can be lower than the count of paragraphs.
 - Text without any punctuation is split only by spaces, commas, semicolons and colons.
-- The chunker does not change the text, except for whitespace normalization and trimming.
+- The chunker changes the text in exactly two ways: dehyphenation (step 0) and whitespace normalization plus trimming. This applies to every caller (Quick TTS, export, Reader), so text pasted from a PDF is dehyphenated the same way.
+- `ITextChunker.AlgorithmVersion` identifies the fragmentation algorithm. Any change that can alter fragment boundaries or counts must bump it: the Reader resume manifest stores the version and resume is refused when it differs.
