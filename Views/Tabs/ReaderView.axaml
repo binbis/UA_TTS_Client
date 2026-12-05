@@ -1,21 +1,83 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:UA_TTS_Client.ViewModels.Tabs"
+             xmlns:conv="using:Avalonia.Data.Converters"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="500"
              x:Class="UA_TTS_Client.Views.Tabs.ReaderView"
              x:DataType="vm:ReaderViewModel">
 
-    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" Margin="24">
-        <TextBlock Text="{Binding Title}"
-                   FontSize="20"
-                   FontWeight="SemiBold"
-                   HorizontalAlignment="Center" />
-        <TextBlock Text="{Binding Description}"
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*"
+          Margin="4">
+
+        <TextBlock Grid.Row="0"
                    Classes="hint"
-                   MaxWidth="520"
-                   TextAlignment="Center"
-                   TextWrapping="Wrap" />
-    </StackPanel>
+                   TextWrapping="Wrap"
+                   Text="Перетягніть PDF-файл сюди або натисніть «Вибрати PDF…». Книга озвучується частинами (Book_001, Book_002, …) у папку з налаштувань. Текст не показується — лише прогрес." />
+
+        <Border Grid.Row="1"
+                BorderBrush="#30363D"
+                BorderThickness="1"
+                Padding="12"
+                Margin="0,8,0,8"
+                DragDrop.AllowDrop="True">
+            <StackPanel Spacing="4">
+                <TextBlock Text="PDF" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding SourceFileName, FallbackValue='Файл не обрано'}"
+                           TextWrapping="Wrap" />
+                <TextBlock Classes="hint"
+                           TextWrapping="Wrap"
+                           Text="{Binding SourceFileSizeText, FallbackValue='Оберіть PDF: файл або перетягуванням.'}" />
+            </StackPanel>
+        </Border>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
+            <Button Content="Вибрати PDF…"
+                    Command="{Binding PickPdfCommand}" />
+            <Button Content="Обробити"
+                    Command="{Binding ProcessCommand}"
+                    Classes="accent" />
+            <Button Content="Продовжити"
+                    Command="{Binding ResumeCommand}"
+                    IsVisible="{Binding HasResumeManifest}"
+                    ToolTip.Tip="Пропустити готові фрагменти й дописати книгу" />
+            <Button Content="Скасувати"
+                    Command="{Binding ProcessCancelCommand}"
+                    IsVisible="{Binding IsProcessing}" />
+            <Button Content="Скинути"
+                    Command="{Binding ResetCommand}" />
+            <ProgressBar Width="180"
+                         Minimum="0"
+                         Maximum="100"
+                         Value="{Binding ProgressPercent}"
+                         VerticalAlignment="Center"
+                         IsVisible="{Binding IsProcessing}" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="3" Margin="0,4,0,0" Spacing="4">
+            <TextBlock Classes="hint"
+                       TextWrapping="Wrap"
+                       Text="{Binding ProgressText}"
+                       IsVisible="{Binding ProgressText, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Classes="hint"
+                       TextWrapping="Wrap"
+                       Text="{Binding ResumeInfoText}"
+                       IsVisible="{Binding HasResumeManifest}" />
+            <TextBlock Classes="hint"
+                       TextWrapping="Wrap"
+                       Text="{Binding StatusMessage}"
+                       IsVisible="{Binding StatusMessage, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Foreground="#F85149"
+                       TextWrapping="Wrap"
+                       Text="{Binding ErrorMessage}"
+                       IsVisible="{Binding ErrorMessage, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+
+        <TextBlock Grid.Row="4"
+                   Classes="hint"
+                   TextWrapping="Wrap"
+                   Text="Голос, швидкість, фрагментація та формат (MP3/WAV) — на вкладці «Налаштування». Великі книги обробляються батчами по ~100 сторінок; синтез — послідовно. Скасовані частини не зберігаються." />
+
+    </Grid>
 </UserControl>

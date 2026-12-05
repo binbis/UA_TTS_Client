@@ -3,7 +3,7 @@
 > **Purpose:** the settings file: its location, format, fields and default values.
 > **Audience:** users and developers.
 > **Source of truth:** `Core/Models/AppConfig.cs`, `Infrastructure/Storage/JsonSettingsService.cs`, `ViewModels/Tabs/SettingsViewModel.cs`.
-> **Verified:** 2026-11-12.
+> **Verified:** 2026-12-05.
 
 ## Location
 
@@ -38,6 +38,7 @@ The folder is taken from `Environment.GetFolderPath(Environment.SpecialFolder.Ap
 | `batchSize` | int | `5` | Fragments per batch, 1–10. Values outside the range are clamped when playback starts. |
 | `pauseAfterEachBatch` | bool | `true` | Stop after each batch. `false` plays all batches one after another. |
 | `exportFormat` | enum | `Mp3` | `Mp3` or `Wav`. |
+| `audioOutputDirectory` | string or null | `null` | Folder for audio files (Reader parts and Quick TTS exports). `null` or empty = the Downloads folder. An explicit value must be an absolute path. |
 
 The maximum fragment length, 250 characters, is not stored in the file. It is the constant `TextChunkingOptions.DefaultMaxChunkLength`.
 
@@ -55,6 +56,7 @@ The maximum fragment length, 250 characters, is not stored in the file. It is th
   "chunkingMode": "Paragraphs",
   "batchSize": 5,
   "pauseAfterEachBatch": true,
-  "exportFormat": "Mp3"
+  "exportFormat": "Mp3",
+  "audioOutputDirectory": null
 }
 ```

@@ -4,7 +4,7 @@
 > **Audience:** developers and AI agents who change the client or the server.
 > **Source of truth:** `Server_py/server.py`. If this document and the code disagree, the code is right; update this document.
 > **Client wrapper:** `Infrastructure/Api/TtsApiClient.cs` (`ITtsApiClient`).
-> **Verified:** 2026-11-12 (code reading; the live-server runs behind the `curl` examples are from 2026-11-05).
+> **Verified:** 2026-12-05 (code reading; the live-server runs behind the `curl` examples are from 2026-11-05).
 
 ## General
 
@@ -174,7 +174,7 @@ The client calls this endpoint for MP3 export (`ITtsApiClient.ConvertAsync`): it
 
 Extracts text from a document.
 
-**Body:** `multipart/form-data`, field `file`. The extension is taken from the file name, in lower case:
+**Body:** `multipart/form-data`, field `file`. The extension is taken from the file name, in lower case. For PDF two optional form fields select a page range (both ignored for other formats): `start_page` (0-based, default `0`) and `page_count` (default: all remaining pages). The response adds `total_pages` (PDF only, otherwise `null`). The Reader parses large books in batches through these fields.
 
 | Extension | Parser |
 |---|---|
@@ -187,7 +187,7 @@ Extracts text from a document.
 **Success (200):**
 
 ```json
-{ "text": "Розпізнаний текст документа…" }
+{ "text": "Розпізнаний текст документа…", "total_pages": 2000 }
 ```
 
 **Errors:** `400 {"error":"No file"}`; `400 {"error":"Unsupported format"}`; `500 {"error":"Missing library: …"}`; `500 {"error":"<exception text>"}`.
@@ -196,7 +196,7 @@ Extracts text from a document.
 curl -sS -X POST http://127.0.0.1:5000/api/parse_file -F "file=@book.pdf"
 ```
 
-The client method is `ITtsApiClient.ParseFileAsync(Stream, string fileName, CancellationToken)`. The UI does not call it yet (the Reader tab is a placeholder).
+The client methods are `ITtsApiClient.ParseFileAsync(Stream, string fileName, CancellationToken)` (whole file) and `ITtsApiClient.ParseFileRangeAsync(Stream, string fileName, int startPage, int pageCount, CancellationToken)` (PDF page range). The Reader tab uses the ranged method for page batches.
 
 ---
 

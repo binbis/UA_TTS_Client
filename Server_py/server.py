@@ -478,14 +478,18 @@ def clean_text(text):
 
 # --- FILE PARSING HELPERS ---
 
-def extract_text_from_pdf(file_stream):
+def extract_text_from_pdf(file_stream, start=0, count=None):
     if not PdfReader: raise ImportError("pypdf not installed")
     reader = PdfReader(file_stream)
+    pages = reader.pages
+    total = len(pages)
+    start = max(0, min(start, total))
+    end = total if count is None else min(total, start + max(0, count))
     text = []
-    for page in reader.pages:
+    for page in pages[start:end]:
         txt = page.extract_text()
         if txt: text.append(txt)
-    return "\n".join(text)
+    return "\n".join(text), total
 
 def extract_text_from_docx(file_stream):
     if not docx: raise ImportError("python-docx not installed")
@@ -627,9 +631,20 @@ def api_parse_file():
     filename = file.filename.lower()
     
     try:
+        # Optional page range for PDF (used by the Reader for large books):
+        # start_page is 0-based, page_count limits the slice. Ignored for other formats.
+        def _int_field(name, default):
+            try:
+                return int(request.form.get(name, default))
+            except (TypeError, ValueError):
+                return default
+        start_page = _int_field('start_page', 0)
+        page_count = _int_field('page_count', -1)
         text = ""
+        total_pages = None
         if filename.endswith('.pdf'):
-            text = extract_text_from_pdf(file)
+            text, total_pages = extract_text_from_pdf(
+                file, start=start_page, count=None if page_count < 0 else page_count)
         elif filename.endswith('.docx'):
             text = extract_text_from_docx(file)
         elif filename.endswith('.odt'):
@@ -638,8 +653,8 @@ def api_parse_file():
             text = file.read().decode('utf-8', errors='ignore')
         else:
             return jsonify({"error": "Unsupported format"}), 400
-            
-        return jsonify({"text": text})
+
+        return jsonify({"text": text, "total_pages": total_pages})
     except ImportError as ie:
         return jsonify({"error": f"Missing library: {ie}"}), 500
     except Exception as e:

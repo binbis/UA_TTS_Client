@@ -3,7 +3,7 @@
 > **Purpose:** the Python TTS server: components, startup, the synthesis and verbalization pipelines, data files, environment and limits.
 > **Audience:** developers, and users who run the server.
 > **Source of truth:** `Server_py/server.py`, `Server_py/verbalizer.py`, `Server_py/run_server.sh`, `Server_py/requirements.txt`, `Server_py/packaging/`, `.github/workflows/build-server.yml`.
-> **Verified:** 2026-11-25. Server and client behavior was checked against the code; the packaged servers (Linux and Windows) were run end-to-end.
+> **Verified:** 2026-12-05. Server and client behavior was checked against the code; the packaged servers (Linux and Windows) were run end-to-end.
 
 ## Components
 
@@ -116,7 +116,7 @@ Examples of entries: `"Google": "Гугл"`, `"Windows": "Віндовс"`, `"co
 
 - `GET /api/voices`, `GET /api/health`: see `server/API.md`.
 - `POST /api/convert`: accepts a WAV file and returns it in the requested format (`pydub` with ffmpeg). The default format is `mp3`.
-- `POST /api/parse_file`: extracts text from `.pdf` (pypdf), `.docx` (python-docx), `.odt` (odfpy) or `.txt` (UTF-8, invalid bytes ignored). The client method exists; the UI does not use it yet (see `Roadmap.md`).
+- `POST /api/parse_file`: extracts text from `.pdf` (pypdf), `.docx` (python-docx), `.odt` (odfpy) or `.txt` (UTF-8, invalid bytes ignored). For PDF two optional form fields select a page range (`start_page`, `page_count`) and the response adds `total_pages`. The Reader tab uses the ranged method for page batches (`server/API.md`).
 
 ## Environment
 

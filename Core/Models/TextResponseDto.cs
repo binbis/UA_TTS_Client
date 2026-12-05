@@ -12,4 +12,8 @@ public sealed record TextResponseDto
     /// <summary>Text returned by the server.</summary>
     [JsonPropertyName("text")]
     public string? Text { get; init; }
+
+    /// <summary>Total number of pages in the PDF (<c>POST /api/parse_file</c> only, otherwise <see langword="null"/>).</summary>
+    [JsonPropertyName("total_pages")]
+    public int? TotalPages { get; init; }
 }

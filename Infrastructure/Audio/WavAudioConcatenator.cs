@@ -84,7 +84,7 @@ public static class WavAudioConcatenator
     /// <param name="partIndex">Fragment index (for error reporting).</param>
     /// <returns>Bytes of the <c>data</c> chunk.</returns>
     /// <exception cref="InvalidDataException">The header is missing or the format is not the expected one.</exception>
-    private static byte[] ExtractDataChunk(byte[] wav, int partIndex)
+    internal static byte[] ExtractDataChunk(byte[] wav, int partIndex)
     {
         ArgumentNullException.ThrowIfNull(wav);
 

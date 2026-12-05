@@ -81,4 +81,26 @@ public interface ITtsApiClient
     /// <exception cref="ArgumentNullException">One of the arguments is <see langword="null"/>.</exception>
     /// <exception cref="TtsApiException">The server is unavailable or returned an error.</exception>
     Task<string> ParseFileAsync(Stream fileStream, string fileName, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Extracts text from a page range of a PDF document (<c>POST /api/parse_file</c>
+    /// with <c>start_page</c>/<c>page_count</c>). Used for large books so that each
+    /// request stays well within the client timeout and progress is per page batch.
+    /// </summary>
+    /// <param name="fileStream">Stream with the file contents. The stream is disposed after the call completes.</param>
+    /// <param name="fileName">File name including the extension (for example <c>book.pdf</c>).</param>
+    /// <param name="startPage">0-based index of the first page to extract.</param>
+    /// <param name="pageCount">Number of pages to extract (at least 1).</param>
+    /// <param name="cancellationToken">Cancellation token for the operation.</param>
+    /// <returns>Extracted text together with the total number of pages.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="fileStream"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="fileName"/> is empty or <paramref name="pageCount"/> is not positive.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="startPage"/> is negative.</exception>
+    /// <exception cref="TtsApiException">The server is unavailable or returned an error.</exception>
+    Task<ParsedFileText> ParseFileRangeAsync(
+        Stream fileStream,
+        string fileName,
+        int startPage,
+        int pageCount,
+        CancellationToken cancellationToken = default);
 }

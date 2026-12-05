@@ -26,7 +26,6 @@ public partial class QuickTtsViewModel : ViewModelBase, IDisposable
     private readonly SettingsViewModel _settings;
     private readonly PlaybackControlViewModel _playback;
     private readonly IAudioExportService _audioExport;
-    private readonly IFileSaveDialogService _fileSaveDialog;
     private readonly ILogger<QuickTtsViewModel> _logger;
     private bool _disposed;
 
@@ -38,7 +37,6 @@ public partial class QuickTtsViewModel : ViewModelBase, IDisposable
     /// <param name="settings">Settings (voice, speed, chunking mode).</param>
     /// <param name="playback">Mini player and fragment queue.</param>
     /// <param name="audioExport">Service that exports audio to a file.</param>
-    /// <param name="fileSaveDialog">System file save dialog.</param>
     /// <param name="logger">Logger.</param>
     /// <exception cref="ArgumentNullException">One of the arguments is <see langword="null"/>.</exception>
     public QuickTtsViewModel(
@@ -47,7 +45,6 @@ public partial class QuickTtsViewModel : ViewModelBase, IDisposable
         SettingsViewModel settings,
         PlaybackControlViewModel playback,
         IAudioExportService audioExport,
-        IFileSaveDialogService fileSaveDialog,
         ILogger<QuickTtsViewModel> logger)
     {
         _clipboard = clipboard ?? throw new ArgumentNullException(nameof(clipboard));
@@ -55,7 +52,6 @@ public partial class QuickTtsViewModel : ViewModelBase, IDisposable
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _playback = playback ?? throw new ArgumentNullException(nameof(playback));
         _audioExport = audioExport ?? throw new ArgumentNullException(nameof(audioExport));
-        _fileSaveDialog = fileSaveDialog ?? throw new ArgumentNullException(nameof(fileSaveDialog));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
         _playback.QueueFailed += OnPlaybackQueueFailed;
@@ -261,9 +257,9 @@ public partial class QuickTtsViewModel : ViewModelBase, IDisposable
     /// </summary>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <remarks>
-    /// The format is taken from the settings; the user chooses the path in the system dialog.
-    /// Current playback is stopped before the export so that synthesis does not compete
-    /// for the GPU with the fragment queue.
+    /// The format and the output folder are taken from the settings; the file is
+    /// written without a dialog. Current playback is stopped before the export so
+    /// that synthesis does not compete for the GPU with the fragment queue.
     /// </remarks>
     [RelayCommand(CanExecute = nameof(CanExport), IncludeCancelCommand = true)]
     private async Task ExportAsync(CancellationToken cancellationToken)
@@ -280,28 +276,17 @@ public partial class QuickTtsViewModel : ViewModelBase, IDisposable
         ErrorMessage = null;
         StatusMessage = null;
 
-        string? destinationPath;
+        string destinationPath;
         try
         {
-            destinationPath = await _fileSaveDialog.PickSavePathAsync(
-                $"UA_TTS_{DateTime.Now:yyyy-MM-dd_HH-mm}",
-                extension,
-                cancellationToken);
+            var folder = AudioOutputPath.Resolve(_settings.AudioOutputDirectory);
+            Directory.CreateDirectory(folder);
+            destinationPath = GetFreePath(folder, $"UA_TTS_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}", extension);
         }
-        catch (OperationCanceledException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            return;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Не вдалося відкрити діалог збереження файлу");
-            ErrorMessage = "Не вдалося відкрити діалог збереження файлу.";
-            return;
-        }
-
-        if (string.IsNullOrWhiteSpace(destinationPath))
-        {
-            // The user cancelled the dialog — nothing is changed.
+            _logger.LogError(ex, "Не вдалося підготувати папку для збереження аудіо");
+            ErrorMessage = "Не вдалося підготувати папку для збереження аудіо.";
             return;
         }
 
@@ -380,6 +365,25 @@ public partial class QuickTtsViewModel : ViewModelBase, IDisposable
             AudioExportStage.Writing => "Експорт: запис файлу…",
             _ => "Експорт…"
         };
+    }
+
+    /// <summary>Returns a free file path in the folder by appending _1, _2, … on collision.</summary>
+    private static string GetFreePath(string folder, string baseName, string extension)
+    {
+        var candidate = Path.Combine(folder, $"{baseName}.{extension}");
+        if (!File.Exists(candidate))
+        {
+            return candidate;
+        }
+
+        for (var i = 1; ; i++)
+        {
+            candidate = Path.Combine(folder, $"{baseName}_{i}.{extension}");
+            if (!File.Exists(candidate))
+            {
+                return candidate;
+            }
+        }
     }
 
     /// <summary>Shows a playback queue error in the Quick TTS status.</summary>

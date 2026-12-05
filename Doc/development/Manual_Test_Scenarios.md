@@ -3,7 +3,7 @@
 > **Purpose:** the checklist of manual verification for the client. The project has no test project by decision (`Roadmap.md`), so these scenarios are the regression check after a behavior change.
 > **Audience:** developers and AI agents who verify a change.
 > **Source of truth:** the behavior described in `architecture/Flows.md` and `user/User_Guide.md`.
-> **Verified:** 2026-11-25. The scenarios were confirmed by the user on the reference machine (Linux) when they were first written; the server-control scenarios (28–31) and the hotkey/synthesis/export scenarios were also confirmed on Windows 11 with the packaged server.
+> **Verified:** 2026-12-05. The scenarios were confirmed by the user on the reference machine (Linux) when they were first written; the server-control scenarios (28–31) and the hotkey/synthesis/export scenarios were also confirmed on Windows 11 with the packaged server.
 
 ## How to use this checklist
 
@@ -47,6 +47,16 @@
 | 29 | Stop the server from Settings («Зупинити сервер») | The process is gone (health check fails, status «Офлайн»); restarting the client does not revive it |
 | 30 | Server started by hand (double-click the exe), then «Запустити сервер» in the client | The client adopts it (status «Сервер запущено вручну»), no second process; «Зупинити сервер» terminates it (including on Windows, where `taskkill /T /F` is the fallback) |
 | 31 | Wrong path in «Шлях до сервера», then «Запустити сервер» | An error names the missing file; nothing starts |
+| 32 | Quick TTS export | No dialog appears; the file lands in the audio output folder (Downloads by default) as `UA_TTS_….mp3`; a second export gets `_1` |
+| 33 | Reader: pick/drop a small PDF (1 part) | Progress by page/fragment/part; `Book_001.mp3` (or `.wav`) is created in the output folder, text is never shown |
+| 34 | Reader: scanned PDF (no text layer) | Error «У файлі не знайдено текстового шару (можливо, це сканований PDF). OCR не підтримується.»; no parts are created |
+| 35 | Reader: cancel mid-book | Unfinished `.tmp.wav` is removed; finished parts stay; status «Обробку скасовано» |
+| 36 | Settings: audio output folder via «Оглянути…» and via a typed path | After «Зберегти» the value persists; invalid (relative/unwritable) paths are rejected with a Ukrainian error; Reader and Quick TTS write into the chosen folder |
+| 37 | Reader: one fragment fails synthesis (temporarily break a voice or the server) | The fragment is retried 3 times, then skipped (`… (пропущено 1)` in the progress line, a warning in the log); the book continues and finishes |
+| 38 | Reader: some parts already exist in the output folder | Numbering starts after the last existing part; the final status notes the start number |
+| 39 | Reader: long book | The progress line shows the average synthesis time (`~X с/фрагмент`); memory stays bounded (parts appear as they are finished) |
+| 40 | Reader: cancel in the middle of a book | Finished parts stay in the folder; `{Book}.manifest.json` next to them lists exactly those parts, their fragment counts, the last completed fragment and a settings snapshot; the unfinished part is not in the manifest |
+| 41 | Reader: resume after a cancel | Picking the same PDF shows the **«Продовжити»** (Resume) button with the manifest summary; resume synthesizes only the remaining fragments, parts continue numbering; changing settings or the PDF size/date shows the mismatch error and asks to start with «Обробити» instead |
 
 ## Checks before a release
 

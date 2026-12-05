@@ -3,7 +3,7 @@
 > **Purpose:** the order of operations for startup, the hotkey, synthesis and playback, export and settings. Read this before changing any of these flows: the order matters.
 > **Audience:** developers and AI agents.
 > **Source of truth:** `ViewModels/MainWindowViewModel.cs`, `ViewModels/Tabs/QuickTtsViewModel.cs`, `ViewModels/Components/PlaybackControlViewModel.cs`, `Infrastructure/Playback/FragmentPlaybackService.cs`, `Infrastructure/Audio/AudioExportService.cs`, `Infrastructure/Automation/*.cs`, `App.axaml.cs`.
-> **Verified:** 2026-11-25.
+> **Verified:** 2026-12-05.
 
 ## 1. Startup
 
@@ -66,7 +66,7 @@ If initialization throws, the server status becomes an error with the text «П�
 
 `QuickTtsViewModel.ExportAsync` runs in this order:
 
-1. The format comes from `settings.ExportFormat`. The system save dialog (`IFileSaveDialogService.PickSavePathAsync`) is shown with the suggested name `UA_TTS_yyyy-MM-dd_HH-mm` and the extension `mp3` or `wav`. Cancelling changes nothing.
+1. The format comes from `settings.ExportFormat`. The file is written silently to `AudioOutputPath.Resolve(settings.AudioOutputDirectory)` (the Downloads default) as `UA_TTS_yyyy-MM-dd_HH-mm-ss.mp3` (or `.wav`); on a collision `_1`, `_2`, … is appended. No dialog is shown.
 2. Playback is stopped (`PlaybackControlViewModel.StopCommand`). This keeps the export from competing with the queue for the GPU.
 3. `IAudioExportService.ExportAsync(request, progress, ct)`:
    1. `ITextChunker.Split` with the current chunking mode. No fragments → `ArgumentException`.
@@ -77,18 +77,27 @@ If initialization throws, the server status becomes an error with the text «П�
 4. Progress texts: «Експорт: підготовка…», «Експорт: синтез N із M…», «Експорт: склеювання…», «Експорт: конвертація в MP3…», «Експорт: запис файлу…». Success: «Збережено: <path>». Cancel: «Експорт скасовано.».
 5. During the export, capture, synthesis and export buttons are disabled and `Alt+Q` capture is ignored, so the text cannot change in the middle of the operation.
 
-## 5. Settings
+## 5. Reader book export (PDF → numbered parts)
+
+`ReaderViewModel.ProcessAsync` delegates to `IReaderBookExportService.ExportBookAsync` (`Infrastructure/Audio/ReaderBookExportService.cs`). The extracted text is never shown in the UI.
+
+1. Voice, speed, chunking and format come from `SettingsViewModel` (the same values as Quick TTS); the output folder is `AudioOutputPath.Resolve(settings.AudioOutputDirectory)`. No dialog is shown.
+2. The PDF is parsed in batches of 100 pages: `ITtsApiClient.ParseFileRangeAsync` → `POST /api/parse_file` with `start_page`/`page_count`; the response carries `total_pages`. Each page batch is chunked with `ITextChunker` (the settings mode). No fragments at all → «У файлі не знайдено текстового шару (можливо, це сканований PDF). OCR не підтримується.».
+3. Fragments are synthesized sequentially (retry ×3) and appended to the current part through `WavStreamWriter` (streamed to a hidden `.tmp.wav`, same WAV layout as `WavAudioConcatenator`, no in-memory accumulation). When a part reaches about 12 000 characters it is closed: WAV is renamed to `{Book}_001.wav`, MP3 goes through `ITtsApiClient.ConvertAsync` and is written atomically to `{Book}_001.mp3`.
+4. Progress (`BookExportProgress`) is shown as parsing/synthesis/part texts. Cancel (the command's token) stops the loop and deletes the unfinished `.tmp.wav`; finished parts stay in the folder.
+
+## 6. Settings
 
 - `SettingsViewModel` holds the values that the UI edits. Changes take effect immediately. The hotkey toggles are read at the moment `Alt+Q` is pressed.
 - **«Зберегти»** (Save) validates the server URL (an absolute `http` or `https` URL) and then calls `ISettingsService.SaveAsync`.
 - The server URL is used for `HttpClient.BaseAddress`, which is set once at startup. A change takes effect after a restart.
 
-## 6. Tabs and window activation
+## 7. Tabs and window activation
 
 - `MainWindow.axaml` binds the `TabControl` selection to `SelectedTabIndex`. Quick TTS is index 0.
 - `ActivateRequested` is handled in `App.axaml.cs` (see section 2).
 
-## 7. Packaged server control (manual only)
+## 8. Packaged server control (manual only)
 
 The packaged server (`UA_TTS_Server` next to the client publish, or a path set in the settings) is started and stopped by hand from the Settings tab. There is no auto-start and no start on `Alt+Q`. On client exit the server keeps running; the next client session adopts it through the health check.
 

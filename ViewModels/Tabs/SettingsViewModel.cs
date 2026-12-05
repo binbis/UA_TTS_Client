@@ -42,6 +42,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     private readonly ITtsApiClient _apiClient;
     private readonly IServerProcessService _serverProcess;
     private readonly PlaybackControlViewModel _playback;
+    private readonly IFolderPickerService _folderPicker;
     private readonly ILogger<SettingsViewModel> _logger;
 
     private bool _syncingVolume;
@@ -54,6 +55,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     /// <param name="apiClient">TTS server client (used for the voice list).</param>
     /// <param name="playback">Mini player that the volume is synchronized with.</param>
     /// <param name="serverProcess">Service that starts and stops the packaged server.</param>
+    /// <param name="folderPicker">Service that picks the audio output folder in a system dialog.</param>
     /// <param name="initialConfig">Configuration loaded at application startup.</param>
     /// <param name="logger">Logger.</param>
     /// <exception cref="ArgumentNullException">One of the arguments is <see langword="null"/>.</exception>
@@ -62,6 +64,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         ITtsApiClient apiClient,
         PlaybackControlViewModel playback,
         IServerProcessService serverProcess,
+        IFolderPickerService folderPicker,
         AppConfig initialConfig,
         ILogger<SettingsViewModel> logger)
     {
@@ -69,6 +72,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         _apiClient = apiClient ?? throw new ArgumentNullException(nameof(apiClient));
         _playback = playback ?? throw new ArgumentNullException(nameof(playback));
         _serverProcess = serverProcess ?? throw new ArgumentNullException(nameof(serverProcess));
+        _folderPicker = folderPicker ?? throw new ArgumentNullException(nameof(folderPicker));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         ArgumentNullException.ThrowIfNull(initialConfig);
 
@@ -150,6 +154,16 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     /// <summary>Path to the packaged server executable (empty = default location next to the client).</summary>
     [ObservableProperty]
     public partial string ServerExecutablePath { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Folder where audio files are written (Reader parts and Quick TTS exports).
+    /// Empty means the Downloads folder; the effective folder is <see cref="AudioOutputDirectoryResolved"/>.
+    /// </summary>
+    [ObservableProperty]
+    public partial string AudioOutputDirectory { get; set; } = string.Empty;
+
+    /// <summary>Effective audio output folder (the configured one, or the Downloads default).</summary>
+    public string AudioOutputDirectoryResolved => AudioOutputPath.Resolve(AudioOutputDirectory);
 
     /// <summary>Human-readable state of the server process (started/stopped from here).</summary>
     [ObservableProperty]
@@ -338,6 +352,14 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         var volume = RoundToStep(Math.Clamp(Volume, 0d, 1d));
         var batchSize = Math.Clamp(BatchSize, SpeechQueueOptions.MinBatchSize, SpeechQueueOptions.MaxBatchSize);
 
+        var audioDirectory = string.IsNullOrWhiteSpace(AudioOutputDirectory)
+            ? null
+            : AudioOutputDirectory.Trim();
+        if (!ValidateAudioOutputDirectory(audioDirectory))
+        {
+            return;
+        }
+
         var config = new AppConfig
         {
             ServerUrl = uri.ToString().TrimEnd('/'),
@@ -353,7 +375,8 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             ExportFormat = this.ExportFormat,
             ServerExecutablePath = string.IsNullOrWhiteSpace(ServerExecutablePath)
                 ? null
-                : ServerExecutablePath.Trim()
+                : ServerExecutablePath.Trim(),
+            AudioOutputDirectory = audioDirectory
         };
 
         IsBusy = true;
@@ -401,7 +424,83 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         SelectedExportFormat = ExportFormats.FirstOrDefault(option => option.Format == config.ExportFormat)
             ?? DefaultExportFormat;
         ServerExecutablePath = config.ServerExecutablePath ?? string.Empty;
+        AudioOutputDirectory = config.AudioOutputDirectory ?? string.Empty;
     }
+
+    /// <summary>
+    /// Validates the audio output folder before saving: it must be an absolute path
+    /// that can be created and written to.
+    /// </summary>
+    /// <param name="audioDirectory">Configured folder, or <see langword="null"/> for the default.</param>
+    /// <returns><see langword="true"/> when the value is usable.</returns>
+    private bool ValidateAudioOutputDirectory(string? audioDirectory)
+    {
+        if (audioDirectory is null)
+        {
+            return true;
+        }
+
+        if (!Path.IsPathFullyQualified(audioDirectory))
+        {
+            ErrorMessage = "Папка для аудіофайлів має бути повним шляхом (наприклад, /home/user/Downloads або C:\\Users\\user\\Downloads).";
+            return false;
+        }
+
+        try
+        {
+            Directory.CreateDirectory(audioDirectory);
+            var probe = Path.Combine(audioDirectory, $".ua-tts-write-{Guid.NewGuid():N}.tmp");
+            File.WriteAllText(probe, string.Empty);
+            File.Delete(probe);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            _logger.LogWarning(ex, "Папка для аудіофайлів недоступна для запису: {Path}", audioDirectory);
+            ErrorMessage = $"Не вдалося записати в папку для аудіофайлів: {audioDirectory}";
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Opens the folder picker and writes the selected folder into <see cref="AudioOutputDirectory"/>.
+    /// </summary>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    [RelayCommand]
+    private async Task PickAudioOutputDirectoryAsync(CancellationToken cancellationToken)
+    {
+        ErrorMessage = null;
+        StatusMessage = null;
+
+        try
+        {
+            var current = string.IsNullOrWhiteSpace(AudioOutputDirectory)
+                ? AudioOutputDirectoryResolved
+                : AudioOutputDirectory.Trim();
+            var picked = await _folderPicker.PickFolderAsync(current, cancellationToken);
+            if (string.IsNullOrWhiteSpace(picked))
+            {
+                return;
+            }
+
+            AudioOutputDirectory = picked.Trim();
+            StatusMessage = $"Папку для аудіофайлів обрано: {AudioOutputDirectory}. Не забудьте натиснути «Зберегти».";
+        }
+        catch (OperationCanceledException)
+        {
+            StatusMessage = "Вибір папки скасовано.";
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Не вдалося відкрити вибір папки");
+            ErrorMessage = "Не вдалося відкрити вибір папки.";
+        }
+    }
+
+    /// <summary>Updates the effective folder after the configured one changes.</summary>
+    partial void OnAudioOutputDirectoryChanged(string value) =>
+        OnPropertyChanged(nameof(AudioOutputDirectoryResolved));
 
     /// <summary>Rounds the value to a step of 0.1.</summary>
     private static double RoundToStep(double value) => Math.Round(value, 1, MidpointRounding.AwayFromZero);

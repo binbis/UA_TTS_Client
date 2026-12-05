@@ -100,7 +100,11 @@ public partial class App : Application
         services.AddSingleton<ITextChunker, SentenceAwareTextChunker>();
         services.AddSingleton<IFragmentPlaybackService, FragmentPlaybackService>();
         services.AddSingleton<IAudioExportService, AudioExportService>();
+        services.AddSingleton<IReaderManifestStore, ReaderManifestStore>();
+        services.AddSingleton<IReaderBookExportService, ReaderBookExportService>();
         services.AddSingleton<IFileSaveDialogService, AvaloniaFileSaveDialogService>();
+        services.AddSingleton<IFileOpenDialogService, AvaloniaFileOpenDialogService>();
+        services.AddSingleton<IFolderPickerService, AvaloniaFolderPickerService>();
         services.AddSingleton<IServerProcessService, ServerProcessService>();
 
         var baseAddress = Uri.TryCreate(startupConfig.ServerUrl, UriKind.Absolute, out var parsed)
@@ -116,6 +120,7 @@ public partial class App : Application
         services.AddSingleton<PlaybackControlViewModel>();
         services.AddSingleton<SettingsViewModel>();
         services.AddSingleton<QuickTtsViewModel>();
+        services.AddSingleton<ReaderViewModel>();
         services.AddSingleton<MainWindowViewModel>();
     }
 

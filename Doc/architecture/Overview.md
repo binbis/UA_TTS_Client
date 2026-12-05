@@ -3,7 +3,7 @@
 > **Purpose:** what the system is, its components, layers, threads, platforms and the key design choices.
 > **Audience:** developers and AI agents.
 > **Source of truth:** the code: `Core/`, `Infrastructure/`, `ViewModels/`, `Views/`, `App.axaml.cs`, `Server_py/server.py`.
-> **Verified:** 2026-11-25.
+> **Verified:** 2026-12-05.
 
 ## What it is
 
@@ -87,7 +87,7 @@ These describe the current behavior and the reasons for it.
 - **Export covers the whole text,** not only the parts that were played. Playback stops before the export starts, so the export does not compete with the queue for the GPU.
 - **MP3 is produced by the server.** The client sends the concatenated WAV to `POST /api/convert`. WAV needs no server call.
 - **No test project.** Verification is done with manual scenarios (`development/Manual_Test_Scenarios.md`) and temporary harnesses outside the repository.
-- **Reader and Character Voice are placeholders.** They are not part of the current scope (`Roadmap.md`).
+- **Character Voice is a placeholder.** The Reader tab (PDF books into numbered audio parts) is implemented; resume with a manifest is open (`Roadmap.md`).
 
 ## Technical glossary
 

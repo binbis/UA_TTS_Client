@@ -121,6 +121,21 @@
                 </ComboBox.ItemTemplate>
             </ComboBox>
 
+            <TextBlock Text="Папка для аудіофайлів" FontWeight="SemiBold" Margin="0,8,0,0" />
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBox Grid.Column="0"
+                         Text="{Binding AudioOutputDirectory}"
+                         PlaceholderText="{Binding AudioOutputDirectoryResolved}" />
+                <Button Grid.Column="1"
+                        Margin="8,0,0,0"
+                        Content="Оглянути…"
+                        Command="{Binding PickAudioOutputDirectoryCommand}" />
+            </Grid>
+            <TextBlock Classes="hint"
+                       FontSize="12"
+                       TextWrapping="Wrap"
+                       Text="Сюди зберігаються частини книги (Reader) та аудіофайли Quick TTS без діалогу. Порожньо — тека Downloads." />
+
             <TextBlock Text="Гаряча клавіша" FontWeight="SemiBold" Margin="0,8,0,0" />
             <TextBox Text="{Binding Hotkey}" IsReadOnly="True" />
             <CheckBox Content="Озвучувати автоматично після Alt+Q"

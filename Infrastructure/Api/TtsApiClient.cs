@@ -166,6 +166,33 @@ public sealed class TtsApiClient : ITtsApiClient
         return result.Text ?? string.Empty;
     }
 
+    /// <inheritdoc />
+    public async Task<ParsedFileText> ParseFileRangeAsync(
+        Stream fileStream,
+        string fileName,
+        int startPage,
+        int pageCount,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(fileStream);
+        ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
+        ArgumentOutOfRangeException.ThrowIfNegative(startPage);
+        ArgumentOutOfRangeException.ThrowIfLessThan(pageCount, 1);
+
+        using var form = new MultipartFormDataContent();
+        using var fileContent = new StreamContent(fileStream);
+        fileContent.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+        form.Add(fileContent, "file", fileName);
+        form.Add(new StringContent(startPage.ToString(System.Globalization.CultureInfo.InvariantCulture)), "start_page");
+        form.Add(new StringContent(pageCount.ToString(System.Globalization.CultureInfo.InvariantCulture)), "page_count");
+
+        using var response = await SendAsync(HttpMethod.Post, "api/parse_file", form, cancellationToken)
+            .ConfigureAwait(false);
+
+        var result = await ReadJsonAsync<TextResponseDto>(response, cancellationToken).ConfigureAwait(false);
+        return new ParsedFileText(result.Text ?? string.Empty, result.TotalPages);
+    }
+
     /// <summary>
     /// Sends the request and converts an unsuccessful response into <see cref="TtsApiException"/>.
     /// </summary>

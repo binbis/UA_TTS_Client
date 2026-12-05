@@ -3,7 +3,7 @@
 > **Purpose:** typical problems with their causes and fixes, and the limits of the current version.
 > **Audience:** users.
 > **Source of truth:** `reference/Native_Libraries.md`, `server/Server.md`, `architecture/Flows.md`, and the code paths named below.
-> **Verified:** 2026-11-25.
+> **Verified:** 2026-12-05.
 
 ## The server is offline («Офлайн»)
 
@@ -68,7 +68,7 @@ Causes: invalid JSON in `Server_py/dictionary.json` (a trailing comma is typical
 - During export, the whole WAV is kept in memory. Very long texts need more memory.
 - Very long parts are split by the server until they fit; only a piece with no word boundary at all is cut at 500 tokens (`server/Server.md`).
 - By default playback pauses after each batch. This is intentional. Turn off **«Пауза після кожного пакета»** to play all batches without pauses.
-- The Reader and Character Voice tabs are placeholders.
+- The Character Voice tab is a placeholder. The Reader needs a PDF with a text layer (scans are not supported).
 - The hotkey cannot be changed yet.
 
 ## Logs

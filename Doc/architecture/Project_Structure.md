@@ -3,7 +3,7 @@
 > **Purpose:** where each file and type lives, which contracts exist and which classes implement them.
 > **Audience:** developers and AI agents.
 > **Source of truth:** the repository tree (`git ls-files`) and the code itself.
-> **Verified:** 2026-11-25.
+> **Verified:** 2026-12-05.
 
 ## Tree
 
@@ -59,14 +59,17 @@ UA_TTS_Client/
 │   ├── Audio/
 │   │   ├── BassAudioPlayerService.cs ManagedBass playback from memory
 │   │   ├── AudioExportService.cs     synthesis → concatenation → conversion → atomic write
-│   │   └── WavAudioConcatenator.cs   RIFF/fmt/data validation and concatenation
+│   │   ├── ReaderBookExportService.cs  PDF book → numbered parts (streams WAV, manifest) — see architecture/Flows.md §5
+│   │   ├── WavAudioConcatenator.cs   RIFF/fmt/data validation and concatenation
+│   │   └── WavStreamWriter.cs        streams WAV fragments to disk (Reader parts)
 │   ├── Automation/
 │   │   ├── SharpHookGlobalHotkeyService.cs       Alt+Q
 │   │   └── WaylandClipboardAutomationService.cs  Ctrl+C simulation and clipboard (the name is historical: it also runs on Windows)
 │   ├── Playback/FragmentPlaybackService.cs       synthesis one step ahead, batches, pause and stop
-│   ├── Process/ServerProcessService.cs             start/stop of the packaged server (see architecture/Flows.md §7)
+│   ├── Process/ServerProcessService.cs             start/stop of the packaged server (see architecture/Flows.md §8)
 │   ├── Logging/FileLoggerProvider.cs               client log file next to the executable
 │   ├── Storage/JsonSettingsService.cs            config.json, atomic save
+│   ├── Storage/ReaderManifestStore.cs            Reader book manifest next to the audio parts, atomic save
 │   └── Text/SentenceAwareTextChunker.cs          fragmentation (see architecture/Text_Chunking.md)
 ├── ViewModels/
 │   ├── ViewModelBase.cs              OnUiThread, PluralWord, SymbolsWord
@@ -77,12 +80,14 @@ UA_TTS_Client/
 │   │   ├── SettingsViewModel.cs      settings editing and saving
 │   │   ├── ChunkingModeOption.cs     record for the chunking ComboBox
 │   │   ├── ExportFormatOption.cs     record for the export ComboBox
-│   │   ├── ReaderViewModel.cs        placeholder
+│   │   ├── ReaderViewModel.cs        PDF book export, progress, resume
 │   │   └── CharacterVoiceViewModel.cs        placeholder
 │   └── Design/DesignData.cs          preview-only fakes for the Rider designer
 ├── Views/
 │   ├── MainWindow.axaml(.cs)         window, status bar, mini player, tabs
 │   ├── Services/AvaloniaFileSaveDialogService.cs  system save dialog (UI layer)
+│   ├── Services/AvaloniaFileOpenDialogService.cs   system file open dialog (UI layer)
+│   └── Services/AvaloniaFolderPickerService.cs     system folder picker (UI layer)
 │   └── Tabs/
 │       ├── QuickTtsView.axaml(.cs)
 │       ├── SettingsView.axaml(.cs)
@@ -104,7 +109,7 @@ UA_TTS_Client/
 
 | Interface (`Core/Interfaces`) | Implementation | Members (summary) |
 |---|---|---|
-| `ITtsApiClient` | `Infrastructure/Api/TtsApiClient.cs` | `GetVoicesAsync`, `GetHealthAsync`, `VerbalizeAsync`, `SynthesizeAsync`, `ConvertAsync`, `ParseFileAsync` |
+| `ITtsApiClient` | `Infrastructure/Api/TtsApiClient.cs` | `GetVoicesAsync`, `GetHealthAsync`, `VerbalizeAsync`, `SynthesizeAsync`, `ConvertAsync`, `ParseFileAsync`, `ParseFileRangeAsync` |
 | `ISettingsService` | `Infrastructure/Storage/JsonSettingsService.cs` | `LoadAsync`, `SaveAsync`. A missing or unreadable file gives the defaults. |
 | `IAudioPlayerService` | `Infrastructure/Audio/BassAudioPlayerService.cs` | `PlayAsync(byte[])`, `Pause`, `Resume`, `Stop`, `SetVolume(double)`, `Volume`, `State`; events `StateChanged`, `TrackEnded` |
 | `IClipboardAutomationService` | `Infrastructure/Automation/WaylandClipboardAutomationService.cs` | `CaptureSelectedTextAsync` |
@@ -112,7 +117,11 @@ UA_TTS_Client/
 | `ITextChunker` | `Infrastructure/Text/SentenceAwareTextChunker.cs` | `Split(text, options)` |
 | `IFragmentPlaybackService` | `Infrastructure/Playback/FragmentPlaybackService.cs` | `StartAsync`, `ContinueAsync`, `Pause`, `Resume`, `Stop`; events `FragmentStarted`, `BatchCompleted`, `QueueCompleted`, `Failed`; counters |
 | `IAudioExportService` | `Infrastructure/Audio/AudioExportService.cs` | `ExportAsync(request, progress, ct)` |
+| `IReaderBookExportService` | `Infrastructure/Audio/ReaderBookExportService.cs` | `ExportBookAsync(request, progress, ct)` — book parts, manifest, resume |
+| `IReaderManifestStore` | `Infrastructure/Storage/ReaderManifestStore.cs` | `WriteAsync`, `ReadAsync`, `GetManifestPath` |
 | `IFileSaveDialogService` | `Views/Services/AvaloniaFileSaveDialogService.cs` | `PickSavePathAsync`; UI thread only |
+| `IFileOpenDialogService` | `Views/Services/AvaloniaFileOpenDialogService.cs` | `PickOpenPathAsync`; UI thread only |
+| `IFolderPickerService` | `Views/Services/AvaloniaFolderPickerService.cs` | `PickFolderAsync`; UI thread only |
 
 Other types: `WavAudioConcatenator` is a static class (no interface). `PreviewTtsApiClient` and other `Preview*` classes in `DesignData.cs` implement the interfaces for the designer only.
 
@@ -124,7 +133,7 @@ Other types: `WavAudioConcatenator` is a static class (no interface). `PreviewTt
    - `AppConfig` registered as a singleton instance;
    - a singleton for every `Core` service listed above;
    - `AddHttpClient<ITtsApiClient, TtsApiClient>` with `BaseAddress` from the config and a 5-minute timeout;
-   - singletons for `PlaybackControlViewModel`, `SettingsViewModel`, `QuickTtsViewModel`, `MainWindowViewModel`.
+   - singletons for `PlaybackControlViewModel`, `SettingsViewModel`, `QuickTtsViewModel`, `ReaderViewModel`, `MainWindowViewModel`.
 3. `MainWindow` is created with `DataContext = MainWindowViewModel`. On `Opened`, `InitializeAsync()` runs. `ActivateRequested` restores and activates the window.
 4. On exit, the ViewModel and the service provider are disposed.
 
@@ -135,7 +144,7 @@ Other types: `WavAudioConcatenator` is a static class (no interface). `PreviewTt
 | `Views/MainWindow.axaml` | `MainWindowViewModel` | status bar, tabs, mini player |
 | `Views/Tabs/QuickTtsView.axaml` | `QuickTtsViewModel` | text, capture, synthesis, export, queue status |
 | `Views/Tabs/SettingsView.axaml` | `SettingsViewModel` | settings |
-| `Views/Tabs/ReaderView.axaml` | `ReaderViewModel` | placeholder |
+| `Views/Tabs/ReaderView.axaml` | `ReaderViewModel` | PDF book export, progress, resume (drag & drop) |
 | `Views/Tabs/CharacterVoiceView.axaml` | `CharacterVoiceViewModel` | placeholder |
 
 For the runtime behavior of these classes see `architecture/Flows.md`.

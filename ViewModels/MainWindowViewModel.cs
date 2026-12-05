@@ -37,6 +37,7 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
     /// </summary>
     /// <param name="quickTts">Quick TTS tab.</param>
     /// <param name="settings">Settings tab.</param>
+    /// <param name="reader">Reader tab.</param>
     /// <param name="playback">Mini player.</param>
     /// <param name="apiClient">TTS server client (for health checks).</param>
     /// <param name="hotkeyService">Global hotkey service.</param>
@@ -45,6 +46,7 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
     public MainWindowViewModel(
         QuickTtsViewModel quickTts,
         SettingsViewModel settings,
+        ReaderViewModel reader,
         PlaybackControlViewModel playback,
         ITtsApiClient apiClient,
         IGlobalHotkeyService hotkeyService,
@@ -52,6 +54,7 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
     {
         QuickTts = quickTts ?? throw new ArgumentNullException(nameof(quickTts));
         Settings = settings ?? throw new ArgumentNullException(nameof(settings));
+        Reader = reader ?? throw new ArgumentNullException(nameof(reader));
         Playback = playback ?? throw new ArgumentNullException(nameof(playback));
         _apiClient = apiClient ?? throw new ArgumentNullException(nameof(apiClient));
         _hotkeyService = hotkeyService ?? throw new ArgumentNullException(nameof(hotkeyService));
@@ -67,8 +70,8 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
     /// <summary>Mini player.</summary>
     public PlaybackControlViewModel Playback { get; }
 
-    /// <summary>Reader tab (placeholder).</summary>
-    public ReaderViewModel Reader { get; } = new();
+    /// <summary>Reader tab.</summary>
+    public ReaderViewModel Reader { get; }
 
     /// <summary>Character Voice tab (placeholder).</summary>
     public CharacterVoiceViewModel CharacterVoice { get; } = new();

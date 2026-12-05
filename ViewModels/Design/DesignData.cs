@@ -37,12 +37,17 @@ public static class DesignData
     /// <summary>Quick TTS tab with test text.</summary>
     public static QuickTtsViewModel QuickTts { get; } =
         new(new PreviewClipboard(), new PreviewTextChunker(), Settings, Playback,
-            new PreviewAudioExportService(), new PreviewFileSaveDialogService(),
+            new PreviewAudioExportService(),
             NullLogger<QuickTtsViewModel>.Instance);
+
+    /// <summary>Reader tab with test data.</summary>
+    public static ReaderViewModel Reader { get; } =
+        new(new PreviewFileOpenDialogService(), new PreviewBookExportService(), new PreviewManifestStore(), Settings,
+            NullLogger<ReaderViewModel>.Instance);
 
     /// <summary>Main window ViewModel for the window preview.</summary>
     public static MainWindowViewModel MainWindow { get; } =
-        new(QuickTts, Settings, Playback, new PreviewTtsApiClient(), new PreviewHotkeyService(),
+        new(QuickTts, Settings, Reader, Playback, new PreviewTtsApiClient(), new PreviewHotkeyService(),
             NullLogger<MainWindowViewModel>.Instance);
 
     private static SettingsViewModel CreateSettings()
@@ -52,6 +57,7 @@ public static class DesignData
             new PreviewTtsApiClient(),
             Playback,
             new PreviewServerProcessService(),
+            new PreviewFolderPickerService(),
             PreviewConfig,
             NullLogger<SettingsViewModel>.Instance)
         {
@@ -216,6 +222,11 @@ file sealed class PreviewTtsApiClient : ITtsApiClient
 
     public Task<string> ParseFileAsync(Stream fileStream, string fileName, CancellationToken cancellationToken = default)
         => Task.FromResult(string.Empty);
+
+    public Task<ParsedFileText> ParseFileRangeAsync(
+        Stream fileStream, string fileName, int startPage, int pageCount,
+        CancellationToken cancellationToken = default)
+        => Task.FromResult(new ParsedFileText(string.Empty, 0));
 }
 
 /// <summary>Fake audio export service that does nothing.</summary>
@@ -227,13 +238,44 @@ file sealed class PreviewAudioExportService : IAudioExportService
         CancellationToken cancellationToken = default) => Task.CompletedTask;
 }
 
-/// <summary>Fake file save dialog (always cancelled).</summary>
-file sealed class PreviewFileSaveDialogService : IFileSaveDialogService
+/// <summary>Fake file open dialog (always cancelled).</summary>
+file sealed class PreviewFileOpenDialogService : IFileOpenDialogService
 {
-    public Task<string?> PickSavePathAsync(
-        string suggestedFileName,
-        string extension,
+    public Task<string?> PickOpenPathAsync(
+        string fileNameFilter,
         CancellationToken cancellationToken = default) => Task.FromResult<string?>(null);
+}
+
+/// <summary>Fake folder picker (always cancelled).</summary>
+file sealed class PreviewFolderPickerService : IFolderPickerService
+{
+    public Task<string?> PickFolderAsync(
+        string? suggestedPath,
+        CancellationToken cancellationToken = default) => Task.FromResult<string?>(null);
+}
+
+/// <summary>Fake manifest store that never finds a manifest.</summary>
+file sealed class PreviewManifestStore : IReaderManifestStore
+{
+    public Task WriteAsync(ReaderManifest manifest, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    public string GetManifestPath(string outputDirectory, string baseName)
+        => Path.Combine(outputDirectory, baseName + ".manifest.json");
+
+    public Task<ReaderManifest?> ReadAsync(
+        string outputDirectory,
+        string baseName,
+        CancellationToken cancellationToken = default) => Task.FromResult<ReaderManifest?>(null);
+}
+
+/// <summary>Fake book export service that does nothing.</summary>
+file sealed class PreviewBookExportService : IReaderBookExportService
+{
+    public Task<IReadOnlyList<string>> ExportBookAsync(
+        BookExportRequest request,
+        IProgress<BookExportProgress>? progress = null,
+        CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<string>>([]);
 }
 
 /// <summary>Fake settings storage.</summary>

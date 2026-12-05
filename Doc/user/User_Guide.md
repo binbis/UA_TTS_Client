@@ -3,12 +3,12 @@
 > **Purpose:** how to use the client: the window, Quick TTS, the `Alt+Q` hotkey, batch playback, export and settings.
 > **Audience:** users.
 > **Source of truth:** `Views/*.axaml` and `ViewModels/*`. The labels and messages are quoted from the code.
-> **Verified:** 2026-11-12.
+> **Verified:** 2026-12-05.
 
 ## Window layout
 
 - **Status bar (top):** a dot (green when the server is online, red when it is offline), the status text, and the **«Перевірити»** (Check) button. Status texts: `Онлайн · cuda · 31 голосів` (Online · cuda · 31 voices), `Онлайн · cuda · 31 голосів · словник: помилка` (dictionary load error, synthesis runs without dictionary rules), `Офлайн` (Offline), `Помилка сервера` (Server error), `Помилка` (Error). Hover over the text to see the details. The server is checked every 15 seconds.
-- **Tabs:** **Quick TTS** (the main work area), **Reader** and **Character Voice** (placeholders, not implemented), **Налаштування** (Settings).
+- **Tabs:** **Quick TTS** (the main work area), **Reader** (PDF books into audio parts), **Character Voice** (placeholder, not implemented), **Налаштування** (Settings).
 - **Mini player (bottom):** ▶/⏸ (pause and resume; starts the next batch when one is pending), ■ (stop), the volume slider **«Гучність»** (0.0–1.0, step 0.1), the state text, and the position in the queue.
 
 State texts of the mini player: `Готово` (Ready), `Відтворення` (Playing), `Пауза` (Paused), `Зупинено` (Stopped), `Помилка аудіо` (Audio error).
@@ -20,7 +20,7 @@ State texts of the mini player: `Готово` (Ready), `Відтворення`
 3. Fragments play in batches (5 per batch by default). The label shows the position, for example `Фрагмент 2 з 5 · пакет 1 з 3` (Fragment 2 of 5 · batch 1 of 3). Below it you see the first 60 characters of the current fragment.
 4. When a batch ends and **«Пауза після кожного пакета (кнопка «Наступний пакет»)»** is on (the default), playback stops. Press ▶ in the mini player, or the **«Наступний пакет (X з Y)»** (Next batch (X of Y)) button, to continue. When the option is off, all batches play one after another.
 5. **«Скасувати»** (Cancel) interrupts synthesis while it runs. After the first fragment has started, use ■ to stop playback.
-6. **«Зберегти аудіо…»** (Save audio…) saves the whole text from the field to one file. See the export section below.
+6. **«Зберегти аудіо…»** (Save audio…) saves the whole text from the field to one file in the audio output folder from the settings, without a dialog. See the export section below.
 
 Status messages you can see:
 
@@ -52,11 +52,20 @@ A repeated `Alt+Q` while the capture is running is ignored. A new `Alt+Q` during
 ## Export (MP3 or WAV)
 
 1. Type the text into Quick TTS and click **«Зберегти аудіо…»** (Save audio…).
-2. Choose the file in the system dialog. Cancelling changes nothing.
+2. The file is written silently to the audio output folder from the settings (by default the Downloads folder) as `UA_TTS_yyyy-MM-dd_HH-mm-ss.mp3` (or `.wav`). On a name collision the suffix `_1`, `_2`, … is appended; existing files are never overwritten.
 3. Playback stops. The progress is shown: `Експорт: підготовка…`, `Експорт: синтез N із M…`, `Експорт: склеювання…`, `Експорт: конвертація в MP3…`, `Експорт: запис файлу…`.
 4. When the export finishes, the line reads `Збережено: <path>`. **«Скасувати експорт»** (Cancel export) stops the export, and no file is created.
 
 The format comes from the settings: **MP3** (the default) or **WAV** (24 kHz, mono, 16-bit). MP3 needs a working ffmpeg on the server. If the conversion fails, save the file as WAV: WAV needs no conversion.
+
+## Reader (PDF books)
+
+1. On the **Reader** tab pick a PDF with **«Вибрати PDF…»** or drag it onto the tab. Only `.pdf` is accepted.
+2. Click **«Обробити»** (Process). The extracted text is not shown in the UI — only progress: page batches, synthesized fragments and written parts.
+3. Parts are written to the audio output folder from the settings as `{Book}_001.mp3`, `{Book}_002.mp3`, … (about 15 minutes of audio per part, about 12 000 characters). Voice, speed, chunking and format come from **Налаштування**; there is no per-book override.
+4. **«Скасувати»** (Cancel) stops the export; the unfinished part is discarded, finished parts stay in the folder. Next to the parts there is also a `{Book}.manifest.json` file recording the source PDF, the settings snapshot and the finished parts.
+5. If the manifest is still there, a **«Продовжити»** (Resume) button appears when the PDF is picked again. It skips the finished fragments and continues the part numbering — but only if the PDF is unchanged and the settings (voice, speed, chunking, format) still match the manifest. Otherwise start over with **«Обробити»**.
+5. A PDF without a text layer (a scan) is reported as an error — OCR is not supported.
 
 ## Settings tab (Налаштування)
 
@@ -72,6 +81,7 @@ Changes take effect immediately. **«Зберегти»** (Save) writes them to 
 | Фрагментів у пакеті (Fragments per batch) | `batchSize` | 5 | 1–10 |
 | Пауза після кожного пакета (кнопка «Наступний пакет») (Pause after each batch) | `pauseAfterEachBatch` | on | on / off |
 | Експорт аудіо (Audio export): Формат збереження (Save format) | `exportFormat` | «MP3 (аудіо, типово)» | «MP3 (аудіо, типово)», «WAV (без стиснення)» |
+| Папка для аудіофайлів (Audio output folder) + **«Оглянути…»** (Browse…) | `audioOutputDirectory` | the Downloads folder | an absolute path (typed, or picked with the browser button); saved with **«Зберегти»** |
 | Гаряча клавіша (Hotkey) | `hotkey` | `Alt+Q` | informational only; cannot be changed yet |
 | Озвучувати автоматично після Alt+Q (Speak automatically after Alt+Q) | `autoSynthesizeOnHotkey` | on | on / off |
 | Активувати вікно й переходити на Quick TTS після Alt+Q (Activate the window and switch to Quick TTS after Alt+Q) | `activateOnHotkey` | off | on / off |

@@ -55,4 +55,12 @@ public sealed record AppConfig
     /// <see langword="null"/> means the default location: <c>Server/UA_TTS_Server(.exe)</c> next to the client.
     /// </summary>
     public string? ServerExecutablePath { get; init; }
+
+    /// <summary>
+    /// Folder where audio files are written (Reader parts and Quick TTS exports).
+    /// <see langword="null"/> or empty means the system Downloads folder
+    /// (see <see cref="AudioOutputPath"/>); it is not stored explicitly so a
+    /// relatively resolved default stays correct across user profiles.
+    /// </summary>
+    public string? AudioOutputDirectory { get; init; }
 }
