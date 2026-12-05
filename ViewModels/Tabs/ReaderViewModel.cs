@@ -228,7 +228,8 @@ public partial class ReaderViewModel : ViewModelBase
                 BaseName = baseName,
                 Voice = _settings.SelectedVoice,
                 Speed = _settings.Speed,
-                Chunking = new TextChunkingOptions { Mode = _settings.ChunkingMode },
+                // Chunking stays at the BookExportRequest default: books use a fixed
+                // fragmentation (sentences up to 1000 characters), not the settings mode.
                 Format = _settings.ExportFormat,
                 ResumeManifest = resume
             };
@@ -384,12 +385,14 @@ public partial class ReaderViewModel : ViewModelBase
             return "Джерельний PDF не збігається з маніфестом (переміщено, змінено або замінено).";
         }
 
+        // The chunking mode no longer comes from the settings (books use a fixed
+        // fragmentation), so it is not compared here; the algorithm version below
+        // still guards resume against changed fragment boundaries.
         if (manifest.Voice != _settings.SelectedVoice ||
             Math.Abs(manifest.Speed - _settings.Speed) > double.Epsilon ||
-            manifest.ChunkingMode != _settings.ChunkingMode ||
             manifest.ExportFormat != _settings.ExportFormat)
         {
-            return "Налаштування (голос, швидкість, фрагментація або формат) відрізняються від маніфесту.";
+            return "Налаштування (голос, швидкість або формат) відрізняються від маніфесту.";
         }
 
         if (manifest.ChunkingVersion != _textChunker.AlgorithmVersion)

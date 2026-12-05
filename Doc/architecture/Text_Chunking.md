@@ -21,9 +21,9 @@
 
 ## Pipeline
 
-0. **Dehyphenate.** A word split across a line break is rejoined: a letter directly followed by `-` (or a soft hyphen U+00AD), a single line break, and a lowercase letter (Cyrillic `а–я` plus `і`, `ї`, `є`, `ґ`, or Latin `a–z`) starting the next line become one word. Soft hyphens anywhere else are removed. A spaced dash, a paragraph break, and an uppercase letter or digit after the break are left intact; a dangling hyphen at the end of the text is kept. A genuinely hyphenated compound broken at the same place (for example `синьо-\nжовтий`) is glued as a known side effect — without a dictionary the two cases cannot be told apart.
-1. **Normalize.** CRLF becomes LF. Runs of line breaks collapse into one. Every other whitespace character becomes a space, and runs of spaces collapse into one. The text is trimmed.
-2. **Paragraphs.** The normalized text is split at line breaks. Every non-empty line is a paragraph.
+0. **Dehyphenate.** A word split across a line break is rejoined: a letter directly followed by `-` (or a soft hyphen U+00AD), a single line break, and a lowercase letter (Cyrillic `а–я` plus `і`, `ї`, `є`, `ґ`, or Latin `a–z`) starting the next line become one word. Soft hyphens and other invisible formatting characters (U+200B, U+2060, U+FEFF) anywhere else are removed. A spaced dash, a paragraph break, and an uppercase letter or digit after the break are left intact; a dangling hyphen at the end of the text is kept. A genuinely hyphenated compound broken at the same place (for example `синьо-\nжовтий`) is glued as a known side effect — without a dictionary the two cases cannot be told apart.
+1. **Normalize.** CRLF becomes LF. A single line break is a wrapped line and becomes a space; two or more consecutive line breaks (a blank line) stay a paragraph break. Every other whitespace character becomes a space, and runs of spaces collapse into one. The text is trimmed.
+2. **Paragraphs.** The normalized text is split at line breaks. Every non-empty span between paragraph breaks is a paragraph.
 3. **Sentences.** A paragraph is split after `.`, `!`, `?` or `…` when the next token starts with an uppercase letter (Cyrillic `А–Я`, `І`, `Ї`, `Є`, `Ґ`, or Latin `A–Z`) or a digit. An opening quote or bracket (`«`, `"`, `'`, `(`, `[`) before that letter is allowed. A lowercase letter after a period does not start a new sentence.
 4. **Abbreviation guard.** A split is suppressed after these abbreviations (matched case-insensitively, as whole words): `т.д.`, `т.п.`, `і т.ін.`, `р.`, `м.`, `вул.`, `ім.`, `проф.`, `акад.`, `див.`, `напр.`. A single uppercase letter followed by a period (an initial, such as `І.` or `J.`) also does not end a sentence.
 5. **Mode rules** (below).
@@ -49,3 +49,4 @@
 - Text without any punctuation is split only by spaces, commas, semicolons and colons.
 - The chunker changes the text in exactly two ways: dehyphenation (step 0) and whitespace normalization plus trimming. This applies to every caller (Quick TTS, export, Reader), so text pasted from a PDF is dehyphenated the same way.
 - `ITextChunker.AlgorithmVersion` identifies the fragmentation algorithm. Any change that can alter fragment boundaries or counts must bump it: the Reader resume manifest stores the version and resume is refused when it differs.
+- The Reader does not use the settings mode: it always chunks with `MaxLength` and a 1000-character limit, so changing the mode in the settings affects Quick TTS only. `MaxChunkLength` has no UI control; the default is 250 characters.

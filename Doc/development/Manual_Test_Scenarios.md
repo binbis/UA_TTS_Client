@@ -59,6 +59,8 @@
 | 41 | Reader: resume after a cancel | Picking the same PDF shows the **«Продовжити»** (Resume) button with the manifest summary; resume synthesizes only the remaining fragments, parts continue numbering; changing settings or the PDF size/date shows the mismatch error and asks to start with «Обробити» instead |
 | 42 | Quick TTS: text pasted from a PDF with line-break hyphens (`по-\nчалося`, soft hyphen) | The words are spoken as single words (`почалося`), not as two pieces; a spaced dash and a paragraph break are left intact |
 | 43 | Reader: interrupted part, then resume | Cancel (or kill the client) in the middle of a part: the manifest lists only finished parts and the fragment counts of those parts; an orphan part file or `.tmp.wav` left in the folder is removed on resume; the interrupted part is re-synthesized from its first fragment, with no gap in the audio. A manifest written by an older build shows the chunking-version mismatch error on «Продовжити» |
+| 44 | Reader: settings chunking mode does not affect the book | Change the text chunking mode in the settings and re-run a book: the fragments are still packed complete sentences up to 1000 characters; resuming a book after changing only the settings mode works (no mismatch error). On the server console, a long sentence is spoken in full, with no «Фрагмент обрізано» warning |
+| 45 | Reader: PDF lines are joined before chunking | In a PDF whose sentences wrap across visual lines, the audio flows without a prosody break at each line end; fragments end on sentence boundaries and reach up to 1000 characters. A blank line in the source still starts a new paragraph |
 
 ## Checks before a release
 

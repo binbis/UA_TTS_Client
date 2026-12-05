@@ -414,7 +414,9 @@ def prepare_text(text):
 # --- Helper functions ---
 
 # The model call handles at most this many tokens; longer parts are
-# split as text (never mid-word) until every piece fits.
+# split as text (never mid-word) until every piece fits. The model itself
+# caps the sequence length at 512 tokens (above that it raises a tensor
+# size error), so this limit must stay below 512.
 MAX_TOKENS = 500
 
 def split_to_parts(text):

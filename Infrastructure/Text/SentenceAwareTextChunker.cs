@@ -23,7 +23,7 @@ namespace UA_TTS_Client.Infrastructure.Text;
 public sealed partial class SentenceAwareTextChunker : ITextChunker
 {
     /// <inheritdoc />
-    public int AlgorithmVersion => 2;
+    public int AlgorithmVersion => 4;
 
     /// <summary>Fragments shorter than this length are merged into their neighbors when possible.</summary>
     private const int MinFragmentLength = 20;
@@ -97,16 +97,22 @@ public sealed partial class SentenceAwareTextChunker : ITextChunker
             result = next;
         }
 
-        return result.Replace("\u00AD", string.Empty);
+        // Invisible formatting characters carry no sound and only confuse the
+        // tokenizer (it lists them as dropped symbols), so remove them outright.
+        return result.Replace("\u00AD", string.Empty)
+            .Replace("\u200B", string.Empty)
+            .Replace("\u2060", string.Empty)
+            .Replace("\uFEFF", string.Empty);
     }
 
     /// <summary>
-    /// Collapses whitespace, normalizes line breaks, and removes empty lines.
+    /// Collapses whitespace and normalizes line breaks: a single line break is a
+    /// wrapped line and becomes a space, while a blank line stays a paragraph break.
     /// </summary>
     private static string Normalize(string text)
     {
         var builder = new StringBuilder(text.Length);
-        var previousWasNewline = false;
+        var newlineRun = 0;
 
         for (var i = 0; i < text.Length; i++)
         {
@@ -124,25 +130,33 @@ public sealed partial class SentenceAwareTextChunker : ITextChunker
 
             if (symbol == '\n')
             {
-                if (previousWasNewline)
-                {
-                    continue;
-                }
-
-                builder.Append('\n');
-                previousWasNewline = true;
+                newlineRun++;
                 continue;
             }
 
             if (char.IsWhiteSpace(symbol))
             {
+                if (newlineRun > 0)
+                {
+                    // Spaces between line breaks do not turn a blank line into a wrap.
+                    continue;
+                }
+
                 builder.Append(' ');
-                previousWasNewline = false;
                 continue;
             }
 
+            if (newlineRun == 1)
+            {
+                builder.Append(' ');
+            }
+            else if (newlineRun >= 2)
+            {
+                builder.Append('\n');
+            }
+
+            newlineRun = 0;
             builder.Append(symbol);
-            previousWasNewline = false;
         }
 
         return WhitespaceRegex().Replace(builder.ToString(), " ").Trim();

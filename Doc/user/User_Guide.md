@@ -62,9 +62,9 @@ The format comes from the settings: **MP3** (the default) or **WAV** (24 kHz, mo
 
 1. On the **Reader** tab pick a PDF with **«Вибрати PDF…»** or drag it onto the tab. Only `.pdf` is accepted.
 2. Click **«Обробити»** (Process). The extracted text is not shown in the UI — only progress: page batches, synthesized fragments and written parts.
-3. Parts are written to the audio output folder from the settings as `{Book}_001.mp3`, `{Book}_002.mp3`, … (about 15 minutes of audio per part, about 12 000 characters). Voice, speed, chunking and format come from **Налаштування**; there is no per-book override.
+3. Parts are written to the audio output folder from the settings as `{Book}_001.mp3`, `{Book}_002.mp3`, … (about 15 minutes of audio per part, about 12 000 characters). Voice, speed and format come from **Налаштування**; chunking is fixed for books (complete sentences up to 1000 characters), the settings chunking mode applies to Quick TTS only. There is no per-book override.
 4. **«Скасувати»** (Cancel) stops the export; the unfinished part is discarded, finished parts stay in the folder. Next to the parts there is also a `{Book}.manifest.json` file recording the source PDF, the settings snapshot and the finished parts.
-5. If the manifest is still there, a **«Продовжити»** (Resume) button appears when the PDF is picked again. It skips the finished fragments and continues the part numbering — but only if the PDF is unchanged and the settings (voice, speed, chunking, format) still match the manifest. Otherwise start over with **«Обробити»**.
+5. If the manifest is still there, a **«Продовжити»** (Resume) button appears when the PDF is picked again. It skips the finished fragments and continues the part numbering — but only if the PDF is unchanged and the settings (voice, speed, format) still match the manifest. Otherwise start over with **«Обробити»**.
 5. A PDF without a text layer (a scan) is reported as an error — OCR is not supported.
 
 ## Settings tab (Налаштування)

@@ -24,8 +24,12 @@ public sealed record BookExportRequest
     /// <summary>Speech speed; 1.0 is normal.</summary>
     public double Speed { get; init; } = 1.0;
 
-    /// <summary>Text chunking options.</summary>
-    public TextChunkingOptions Chunking { get; init; } = new();
+    /// <summary>
+    /// Text chunking options. Books always use the fixed defaults (sentence packing up to
+    /// 1000 characters), independent of the Quick TTS chunking mode in the settings.
+    /// </summary>
+    public TextChunkingOptions Chunking { get; init; } =
+        new() { Mode = TextChunkingMode.MaxLength, MaxChunkLength = 1000 };
 
     /// <summary>Audio format of the parts.</summary>
     public AudioExportFormat Format { get; init; } = AudioExportFormat.Mp3;
