@@ -18,7 +18,7 @@ public interface IFileOpenDialogService
     /// <summary>
     /// Shows the file open dialog.
     /// </summary>
-    /// <param name="fileNameFilter">File name pattern for the filter (for example <c>*.pdf</c>).</param>
+    /// <param name="fileNameFilter">File name pattern for the filter (for example <c>*.pdf</c>), or several patterns separated by <c>;</c> (for example <c>*.pdf;*.docx</c>).</param>
     /// <param name="cancellationToken">Cancellation token for the operation.</param>
     /// <returns>The local path, or <see langword="null"/> if the user canceled the dialog.</returns>
     /// <exception cref="ArgumentException"><paramref name="fileNameFilter"/> is empty.</exception>

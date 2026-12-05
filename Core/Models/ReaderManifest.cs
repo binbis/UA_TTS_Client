@@ -10,7 +10,7 @@ namespace UA_TTS_Client.Core.Models;
 /// Manifest of an in-progress or finished Reader book export, stored next to the audio parts.
 /// </summary>
 /// <remarks>
-/// It records the source PDF identity, a snapshot of the settings the book was exported with,
+/// It records the source document identity, a snapshot of the settings the book was exported with,
 /// and which fragments and parts are already done, so the export can be resumed later.
 /// Only completed parts are listed; a part being written is never recorded.
 /// </remarks>
@@ -25,13 +25,13 @@ public sealed record ReaderManifest
     /// <summary>Folder holding the parts (and this manifest).</summary>
     public required string OutputDirectory { get; init; }
 
-    /// <summary>Full path of the source PDF at export time.</summary>
+    /// <summary>Full path of the source document at export time. The name is kept for manifest compatibility.</summary>
     public required string SourcePdfPath { get; init; }
 
-    /// <summary>Size of the source PDF in bytes.</summary>
+    /// <summary>Size of the source document in bytes.</summary>
     public long SourceFileSize { get; init; }
 
-    /// <summary>Last write time of the source PDF at export time.</summary>
+    /// <summary>Last write time of the source document at export time.</summary>
     public DateTimeOffset SourceLastWriteUtc { get; init; }
 
     /// <summary>Voice snapshot from the settings.</summary>

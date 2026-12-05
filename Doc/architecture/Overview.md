@@ -87,7 +87,7 @@ These describe the current behavior and the reasons for it.
 - **Export covers the whole text,** not only the parts that were played. Playback stops before the export starts, so the export does not compete with the queue for the GPU.
 - **MP3 is produced by the server.** The client sends the concatenated WAV to `POST /api/convert`. WAV needs no server call.
 - **No test project.** Verification is done with manual scenarios (`development/Manual_Test_Scenarios.md`) and temporary harnesses outside the repository.
-- **Character Voice is a placeholder.** The Reader tab (PDF books into numbered audio parts) is implemented; resume with a manifest is open (`Roadmap.md`).
+- **Character Voice is a placeholder.** The Reader tab (PDF/DOCX/ODT/TXT books into numbered audio parts) is implemented, including resume with a manifest.
 
 ## Technical glossary
 

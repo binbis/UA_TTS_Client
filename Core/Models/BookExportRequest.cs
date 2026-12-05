@@ -5,12 +5,12 @@ using UA_TTS_Client.Core.Enums;
 namespace UA_TTS_Client.Core.Models;
 
 /// <summary>
-/// Parameters for exporting a whole book (PDF) into numbered audio parts.
+/// Parameters for exporting a whole book (PDF, DOCX, ODT or TXT) into numbered audio parts.
 /// </summary>
 public sealed record BookExportRequest
 {
-    /// <summary>Path to the source PDF file.</summary>
-    public required string SourcePdfPath { get; init; }
+    /// <summary>Path to the source document file.</summary>
+    public required string SourceFilePath { get; init; }
 
     /// <summary>Folder where the audio parts are written.</summary>
     public required string OutputDirectory { get; init; }
@@ -41,7 +41,7 @@ public sealed record BookExportRequest
     /// </summary>
     public ReaderManifest? ResumeManifest { get; init; }
 
-    /// <summary>Number of PDF pages per parse request.</summary>
+    /// <summary>Number of PDF pages per parse request (PDF only; other formats are parsed whole).</summary>
     public int PageBatchSize { get; init; } = 100;
 
     /// <summary>Target number of characters per part (a part never splits a fragment).</summary>

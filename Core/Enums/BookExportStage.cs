@@ -7,7 +7,7 @@ namespace UA_TTS_Client.Core.Enums;
 /// </summary>
 public enum BookExportStage
 {
-    /// <summary>Extracting text from a page batch of the PDF.</summary>
+    /// <summary>Extracting text from a page batch of the document.</summary>
     Parsing,
 
     /// <summary>Synthesizing text fragments sequentially.</summary>

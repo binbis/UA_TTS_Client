@@ -8,7 +8,7 @@
 ## Window layout
 
 - **Status bar (top):** a dot (green when the server is online, red when it is offline), the status text, and the **«Перевірити»** (Check) button. Status texts: `Онлайн · cuda · 31 голосів` (Online · cuda · 31 voices), `Онлайн · cuda · 31 голосів · словник: помилка` (dictionary load error, synthesis runs without dictionary rules), `Офлайн` (Offline), `Помилка сервера` (Server error), `Помилка` (Error). Hover over the text to see the details. The server is checked every 15 seconds.
-- **Tabs:** **Quick TTS** (the main work area), **Reader** (PDF books into audio parts), **Character Voice** (placeholder, not implemented), **Налаштування** (Settings).
+- **Tabs:** **Quick TTS** (the main work area), **Reader** (PDF/DOCX/ODT/TXT books into audio parts), **Character Voice** (placeholder, not implemented), **Налаштування** (Settings).
 - **Mini player (bottom):** ▶/⏸ (pause and resume; starts the next batch when one is pending), ■ (stop), the volume slider **«Гучність»** (0.0–1.0, step 0.1), the state text, and the position in the queue.
 
 State texts of the mini player: `Готово` (Ready), `Відтворення` (Playing), `Пауза` (Paused), `Зупинено` (Stopped), `Помилка аудіо` (Audio error).
@@ -58,14 +58,14 @@ A repeated `Alt+Q` while the capture is running is ignored. A new `Alt+Q` during
 
 The format comes from the settings: **MP3** (the default) or **WAV** (24 kHz, mono, 16-bit). MP3 needs a working ffmpeg on the server. If the conversion fails, save the file as WAV: WAV needs no conversion.
 
-## Reader (PDF books)
+## Reader (PDF, DOCX, ODT, TXT books)
 
-1. On the **Reader** tab pick a PDF with **«Вибрати PDF…»** or drag it onto the tab. Only `.pdf` is accepted.
+1. On the **Reader** tab pick a file with **«Вибрати файл…»** or drag it onto the tab. Accepted extensions: `.pdf`, `.docx`, `.odt`, `.txt` (a legacy `.doc` is not supported — save it as DOCX).
 2. Click **«Обробити»** (Process). The extracted text is not shown in the UI — only progress: page batches, synthesized fragments and written parts.
 3. Parts are written to the audio output folder from the settings as `{Book}_001.mp3`, `{Book}_002.mp3`, … (about 15 minutes of audio per part, about 12 000 characters). Voice, speed and format come from **Налаштування**; chunking is fixed for books (complete sentences up to 1000 characters), the settings chunking mode applies to Quick TTS only. There is no per-book override.
 4. **«Скасувати»** (Cancel) stops the export; the unfinished part is discarded, finished parts stay in the folder. Next to the parts there is also a `{Book}.manifest.json` file recording the source PDF, the settings snapshot and the finished parts.
-5. If the manifest is still there, a **«Продовжити»** (Resume) button appears when the PDF is picked again. It skips the finished fragments and continues the part numbering — but only if the PDF is unchanged and the settings (voice, speed, format) still match the manifest. Otherwise start over with **«Обробити»**.
-5. A PDF without a text layer (a scan) is reported as an error — OCR is not supported.
+5. If the manifest is still there, a **«Продовжити»** (Resume) button appears when the document is picked again. It skips the finished fragments and continues the part numbering — but only if the PDF is unchanged and the settings (voice, speed, format) still match the manifest. Otherwise start over with **«Обробити»**.
+6. A PDF without a text layer (a scan) or a document without text is reported as an error — OCR is not supported.
 
 ## Settings tab (Налаштування)
 

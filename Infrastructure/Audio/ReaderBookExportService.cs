@@ -16,7 +16,7 @@ using UA_TTS_Client.Core.Models;
 namespace UA_TTS_Client.Infrastructure.Audio;
 
 /// <summary>
-/// Exports a book (PDF) into numbered audio parts:
+/// Exports a book (PDF, DOCX, ODT or TXT) into numbered audio parts:
 /// paged parsing → sequential synthesis → streamed WAV per part → (MP3 conversion) → atomic rename.
 /// </summary>
 /// <remarks>
@@ -60,9 +60,9 @@ public sealed class ReaderBookExportService : IReaderBookExportService
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        if (string.IsNullOrWhiteSpace(request.SourcePdfPath) || !File.Exists(request.SourcePdfPath))
+        if (string.IsNullOrWhiteSpace(request.SourceFilePath) || !File.Exists(request.SourceFilePath))
         {
-            throw new ArgumentException("Файл PDF не знайдено.", nameof(request));
+            throw new ArgumentException("Файл документа не знайдено.", nameof(request));
         }
 
         ArgumentException.ThrowIfNullOrWhiteSpace(request.OutputDirectory);
@@ -169,7 +169,7 @@ public sealed class ReaderBookExportService : IReaderBookExportService
                 average, etaTotal, etaPart, partNumber, completedParts.Count);
         }
 
-        var sourceInfo = new FileInfo(request.SourcePdfPath);
+        var sourceInfo = new FileInfo(request.SourceFilePath);
         var sourceSize = sourceInfo.Length;
         var sourceLastWriteUtc = sourceInfo.LastWriteTimeUtc == default
             ? DateTimeOffset.UtcNow
@@ -179,7 +179,7 @@ public sealed class ReaderBookExportService : IReaderBookExportService
         {
             BaseName = request.BaseName,
             OutputDirectory = outputDirectory,
-            SourcePdfPath = Path.GetFullPath(request.SourcePdfPath),
+            SourcePdfPath = Path.GetFullPath(request.SourceFilePath),
             SourceFileSize = sourceSize,
             SourceLastWriteUtc = sourceLastWriteUtc,
             Voice = request.Voice,
@@ -206,8 +206,8 @@ public sealed class ReaderBookExportService : IReaderBookExportService
             }
         }
 
-        using var fileStream = File.OpenRead(request.SourcePdfPath);
-        var fileName = Path.GetFileName(request.SourcePdfPath);
+        using var fileStream = File.OpenRead(request.SourceFilePath);
+        var fileName = Path.GetFileName(request.SourceFilePath);
 
         WavStreamWriter? writer = null;
         FileStream? partStream = null;
@@ -324,7 +324,9 @@ public sealed class ReaderBookExportService : IReaderBookExportService
                 }
 
                 throw new InvalidDataException(
-                    "У файлі не знайдено текстового шару (можливо, це сканований PDF). OCR не підтримується.");
+                    string.Equals(Path.GetExtension(fileName), ".pdf", StringComparison.OrdinalIgnoreCase)
+                        ? "У файлі не знайдено текстового шару (можливо, це сканований PDF). OCR не підтримується."
+                        : "У файлі не знайдено тексту.");
             }
 
             if (writer is not null)

@@ -51,7 +51,23 @@ public sealed class AvaloniaFileOpenDialogService : IFileOpenDialogService
     /// <summary>Creates a file type for the dialog filter.</summary>
     private static FilePickerFileType CreateFileType(string pattern)
     {
-        var extension = pattern.TrimStart('*', '.');
+        var patterns = pattern.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        if (patterns.Length > 1)
+        {
+            return new FilePickerFileType("Документи (PDF, DOCX, ODT, TXT)")
+            {
+                Patterns = patterns,
+                MimeTypes =
+                [
+                    "application/pdf",
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    "application/vnd.oasis.opendocument.text",
+                    "text/plain"
+                ]
+            };
+        }
+
+        var extension = patterns[0].TrimStart('*', '.');
         return extension switch
         {
             "pdf" => new FilePickerFileType("Документи PDF")
@@ -61,7 +77,7 @@ public sealed class AvaloniaFileOpenDialogService : IFileOpenDialogService
             },
             _ => new FilePickerFileType(extension.ToUpperInvariant())
             {
-                Patterns = [pattern]
+                Patterns = [patterns[0]]
             }
         };
     }

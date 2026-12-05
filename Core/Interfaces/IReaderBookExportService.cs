@@ -11,7 +11,7 @@ using UA_TTS_Client.Core.Models;
 namespace UA_TTS_Client.Core.Interfaces;
 
 /// <summary>
-/// Exports a whole book (PDF) into numbered audio parts, streaming WAV to disk.
+/// Exports a whole book (PDF, DOCX, ODT or TXT) into numbered audio parts, streaming WAV to disk.
 /// </summary>
 /// <remarks>
 /// The service does not depend on the UI: the caller passes the source path and the
@@ -22,7 +22,7 @@ namespace UA_TTS_Client.Core.Interfaces;
 public interface IReaderBookExportService
 {
     /// <summary>
-    /// Parses the PDF in page batches, synthesizes every fragment, and writes
+    /// Parses the document (in page batches for PDF, whole for other formats), synthesizes every fragment, and writes
     /// <c>{BaseName}_{NNN}.mp3</c> / <c>.wav</c> parts to <paramref name="BookExportRequest.OutputDirectory"/>.
     /// </summary>
     /// <param name="request">Export parameters.</param>
@@ -31,7 +31,7 @@ public interface IReaderBookExportService
     /// <returns>Paths of the finished parts, in order.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="request"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">The source file does not exist, or no text could be synthesized.</exception>
-    /// <exception cref="InvalidDataException">The PDF has no text layer (probably a scan), or a WAV fragment is invalid.</exception>
+    /// <exception cref="InvalidDataException">The document has no text (a PDF without a text layer is probably a scan), or a WAV fragment is invalid.</exception>
     /// <exception cref="TtsApiException">The server is unavailable or returned an error.</exception>
     /// <exception cref="IOException">A part file could not be written.</exception>
     Task<IReadOnlyList<string>> ExportBookAsync(

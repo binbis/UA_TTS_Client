@@ -196,7 +196,7 @@ Extracts text from a document.
 curl -sS -X POST http://127.0.0.1:5000/api/parse_file -F "file=@book.pdf"
 ```
 
-The client methods are `ITtsApiClient.ParseFileAsync(Stream, string fileName, CancellationToken)` (whole file) and `ITtsApiClient.ParseFileRangeAsync(Stream, string fileName, int startPage, int pageCount, CancellationToken)` (PDF page range). The Reader tab uses the ranged method for page batches.
+The client methods are `ITtsApiClient.ParseFileAsync(Stream, string fileName, CancellationToken)` (whole file) and `ITtsApiClient.ParseFileRangeAsync(Stream, string fileName, int startPage, int pageCount, CancellationToken)` (PDF page range). The Reader tab uses the ranged method for all formats: for PDF it parses page batches, for DOCX/ODT/TXT the server ignores the range and returns the whole text in one call.
 
 ---
 

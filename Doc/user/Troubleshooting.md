@@ -68,7 +68,7 @@ Causes: invalid JSON in `Server_py/dictionary.json` (a trailing comma is typical
 - During export, the whole WAV is kept in memory. Very long texts need more memory.
 - Very long parts are split by the server until they fit; only a piece with no word boundary at all is cut at 500 tokens (`server/Server.md`).
 - By default playback pauses after each batch. This is intentional. Turn off **«Пауза після кожного пакета»** to play all batches without pauses.
-- The Character Voice tab is a placeholder. The Reader needs a PDF with a text layer (scans are not supported).
+- The Character Voice tab is a placeholder. The Reader needs a document with text (a PDF needs a text layer — scans are not supported).
 - The hotkey cannot be changed yet.
 
 ## Logs

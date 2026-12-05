@@ -16,15 +16,18 @@ using UA_TTS_Client.Core.Models;
 namespace UA_TTS_Client.ViewModels.Tabs;
 
 /// <summary>
-/// Reader tab: parses a PDF on the server and writes the spoken book as numbered audio parts.
+/// Reader tab: parses a document (PDF, DOCX, ODT or TXT) on the server and writes the spoken book as numbered audio parts.
 /// </summary>
 /// <remarks>
-/// The extracted text is never shown in the UI; only progress is displayed. Voice, speed,
-/// chunking and format are taken from <see cref="SettingsViewModel"/>, and parts are
-/// written silently to the configured audio output folder.
+/// The extracted text is never shown in the UI; only progress is displayed. Voice, speed
+/// and format are taken from <see cref="SettingsViewModel"/>; fragmentation is fixed for books.
+/// Parts are written silently to the configured audio output folder.
 /// </remarks>
 public partial class ReaderViewModel : ViewModelBase
 {
+    /// <summary>File extensions the Reader accepts.</summary>
+    private static readonly string[] SupportedExtensions = [".pdf", ".docx", ".odt", ".txt"];
+
     private readonly IFileOpenDialogService _fileOpenDialog;
     private readonly IReaderBookExportService _bookExport;
     private readonly IReaderManifestStore _manifestStore;
@@ -32,7 +35,7 @@ public partial class ReaderViewModel : ViewModelBase
     private readonly SettingsViewModel _settings;
     private readonly ILogger<ReaderViewModel> _logger;
 
-    private string? _sourcePdfPath;
+    private string? _sourceFilePath;
     private ReaderManifest? _resumeManifest;
     private readonly List<string> _completedParts = [];
     private int? _startPart;
@@ -67,11 +70,11 @@ public partial class ReaderViewModel : ViewModelBase
     [ObservableProperty]
     public partial string Title { get; set; } = "Reader";
 
-    /// <summary>Name of the selected PDF file.</summary>
+    /// <summary>Name of the selected document file.</summary>
     [ObservableProperty]
     public partial string? SourceFileName { get; set; }
 
-    /// <summary>Size of the selected PDF file as a display string.</summary>
+    /// <summary>Size of the selected document file as a display string.</summary>
     [ObservableProperty]
     public partial string? SourceFileSizeText { get; set; }
 
@@ -95,7 +98,7 @@ public partial class ReaderViewModel : ViewModelBase
     [ObservableProperty]
     public partial bool IsProcessing { get; set; }
 
-    /// <summary>Whether a resume manifest was found for the selected PDF.</summary>
+    /// <summary>Whether a resume manifest was found for the selected document.</summary>
     [ObservableProperty]
     public partial bool HasResumeManifest { get; set; }
 
@@ -107,18 +110,18 @@ public partial class ReaderViewModel : ViewModelBase
     public string OutputFolderText => _settings.AudioOutputDirectoryResolved;
 
     /// <summary>
-    /// Selects a PDF file through the system dialog.
+    /// Selects a document file through the system dialog.
     /// </summary>
     /// <param name="cancellationToken">Cancellation token.</param>
     [RelayCommand]
-    private async Task PickPdfAsync(CancellationToken cancellationToken)
+    private async Task PickFileAsync(CancellationToken cancellationToken)
     {
         ErrorMessage = null;
         StatusMessage = null;
 
         try
         {
-            var path = await _fileOpenDialog.PickOpenPathAsync("*.pdf", cancellationToken);
+            var path = await _fileOpenDialog.PickOpenPathAsync("*.pdf;*.docx;*.odt;*.txt", cancellationToken);
             if (string.IsNullOrWhiteSpace(path))
             {
                 return;
@@ -133,8 +136,8 @@ public partial class ReaderViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Не вдалося відкрити вибір PDF-файлу");
-            ErrorMessage = "Не вдалося відкрити вибір PDF-файлу.";
+            _logger.LogError(ex, "Не вдалося відкрити вибір файлу");
+            ErrorMessage = "Не вдалося відкрити вибір файлу.";
         }
     }
 
@@ -149,13 +152,14 @@ public partial class ReaderViewModel : ViewModelBase
 
         if (string.IsNullOrWhiteSpace(path))
         {
-            ErrorMessage = "Не вдалося визначити файл. Перетягніть PDF-файл у віконце.";
+            ErrorMessage = "Не вдалося визначити файл. Перетягніть файл у віконце.";
             return;
         }
 
-        if (!string.Equals(Path.GetExtension(path), ".pdf", StringComparison.OrdinalIgnoreCase))
+        var extension = Path.GetExtension(path);
+        if (Array.IndexOf(SupportedExtensions, extension.ToLowerInvariant()) < 0)
         {
-            ErrorMessage = "Підтримується лише PDF. Обрано інший тип файлу.";
+            ErrorMessage = "Підтримуються PDF, DOCX, ODT і TXT. Обрано інший тип файлу.";
             return;
         }
 
@@ -181,7 +185,7 @@ public partial class ReaderViewModel : ViewModelBase
 
     /// <summary>
     /// Resumes the book export from the manifest ("Продовжити" (Resume) button).
-    /// The manifest must still match the selected PDF and the current settings;
+    /// The manifest must still match the selected document and the current settings;
     /// otherwise the user is asked to start over with "Обробити".
     /// </summary>
     /// <param name="cancellationToken">Cancellation token.</param>
@@ -206,7 +210,7 @@ public partial class ReaderViewModel : ViewModelBase
 
     private async Task RunExportAsync(ReaderManifest? resume, CancellationToken cancellationToken)
     {
-        if (_sourcePdfPath is null)
+        if (_sourceFilePath is null)
         {
             return;
         }
@@ -220,10 +224,10 @@ public partial class ReaderViewModel : ViewModelBase
 
         try
         {
-            var baseName = SanitizeBaseName(Path.GetFileNameWithoutExtension(_sourcePdfPath));
+            var baseName = SanitizeBaseName(Path.GetFileNameWithoutExtension(_sourceFilePath));
             var request = new BookExportRequest
             {
-                SourcePdfPath = _sourcePdfPath,
+                SourceFilePath = _sourceFilePath,
                 OutputDirectory = _settings.AudioOutputDirectoryResolved,
                 BaseName = baseName,
                 Voice = _settings.SelectedVoice,
@@ -282,7 +286,7 @@ public partial class ReaderViewModel : ViewModelBase
     [RelayCommand]
     private void Reset()
     {
-        _sourcePdfPath = null;
+        _sourceFilePath = null;
         _resumeManifest = null;
         HasResumeManifest = false;
         ResumeInfoText = null;
@@ -299,12 +303,12 @@ public partial class ReaderViewModel : ViewModelBase
 
     private void SetSourceFile(string path)
     {
-        _sourcePdfPath = Path.GetFullPath(path);
-        SourceFileName = Path.GetFileName(_sourcePdfPath);
+        _sourceFilePath = Path.GetFullPath(path);
+        SourceFileName = Path.GetFileName(_sourceFilePath);
 
         try
         {
-            var length = new FileInfo(_sourcePdfPath).Length;
+            var length = new FileInfo(_sourceFilePath).Length;
             SourceFileSizeText = $"{FormatBytes(length)} · частини збережуться в: {OutputFolderText}";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -323,17 +327,17 @@ public partial class ReaderViewModel : ViewModelBase
         ResumeCommand.NotifyCanExecuteChanged();
     }
 
-    /// <summary>Loads the resume manifest for the selected PDF, when one exists.</summary>
+    /// <summary>Loads the resume manifest for the selected document, when one exists.</summary>
     private async Task LoadResumeInfoAsync(CancellationToken cancellationToken = default)
     {
-        if (_sourcePdfPath is null || IsProcessing)
+        if (_sourceFilePath is null || IsProcessing)
         {
             return;
         }
 
         try
         {
-            var baseName = SanitizeBaseName(Path.GetFileNameWithoutExtension(_sourcePdfPath));
+            var baseName = SanitizeBaseName(Path.GetFileNameWithoutExtension(_sourceFilePath));
             var manifest = await _manifestStore.ReadAsync(
                 _settings.AudioOutputDirectoryResolved, baseName, cancellationToken);
             if (manifest is null || manifest.Parts.Count == 0)
@@ -366,23 +370,23 @@ public partial class ReaderViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// Checks that the manifest still matches the selected PDF and the current settings.
+    /// Checks that the manifest still matches the selected document and the current settings.
     /// </summary>
     /// <returns>Ukrainian mismatch text, or <see langword="null"/> when the manifest can be reused.</returns>
     private string? GetResumeMismatch(ReaderManifest manifest)
     {
-        if (_sourcePdfPath is null)
+        if (_sourceFilePath is null)
         {
-            return "Файл PDF не обрано.";
+            return "Файл документа не обрано.";
         }
 
-        var info = new FileInfo(_sourcePdfPath);
+        var info = new FileInfo(_sourceFilePath);
         var lastWriteUtc = info.LastWriteTimeUtc == default
             ? DateTimeOffset.UtcNow
             : new DateTimeOffset(info.LastWriteTimeUtc, TimeSpan.Zero);
         if (info.Length != manifest.SourceFileSize || lastWriteUtc != manifest.SourceLastWriteUtc)
         {
-            return "Джерельний PDF не збігається з маніфестом (переміщено, змінено або замінено).";
+            return "Джерельний файл не збігається з маніфестом (переміщено, змінено або замінено).";
         }
 
         // The chunking mode no longer comes from the settings (books use a fixed
@@ -415,7 +419,7 @@ public partial class ReaderViewModel : ViewModelBase
                     : 0d;
                 ProgressText = progress.TotalPages is > 0
                     ? $"Витягуємо текст: сторінка {Math.Min(progress.CurrentPage + 1, progress.TotalPages.Value)} з {progress.TotalPages.Value}…"
-                    : $"Витягуємо текст: сторінка {progress.CurrentPage + 1}…";
+                    : "Витягуємо текст…";
                 break;
             case BookExportStage.Synthesizing:
                 ProgressPercent = 25d + Math.Min(progress.CompletedFragments, 10000) * 70d / 10000d;
@@ -476,9 +480,9 @@ public partial class ReaderViewModel : ViewModelBase
             : $"{minutes / 60} год {minutes % 60} хв";
     }
 
-    private bool CanProcess() => !IsProcessing && _sourcePdfPath is not null;
+    private bool CanProcess() => !IsProcessing && _sourceFilePath is not null;
 
-    private bool CanResume() => !IsProcessing && _sourcePdfPath is not null && _resumeManifest is not null;
+    private bool CanResume() => !IsProcessing && _sourceFilePath is not null && _resumeManifest is not null;
 
     /// <summary>Updates command availability while processing is running.</summary>
     partial void OnIsProcessingChanged(bool value)

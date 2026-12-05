@@ -61,6 +61,7 @@
 | 43 | Reader: interrupted part, then resume | Cancel (or kill the client) in the middle of a part: the manifest lists only finished parts and the fragment counts of those parts; an orphan part file or `.tmp.wav` left in the folder is removed on resume; the interrupted part is re-synthesized from its first fragment, with no gap in the audio. A manifest written by an older build shows the chunking-version mismatch error on «Продовжити» |
 | 44 | Reader: settings chunking mode does not affect the book | Change the text chunking mode in the settings and re-run a book: the fragments are still packed complete sentences up to 1000 characters; resuming a book after changing only the settings mode works (no mismatch error). On the server console, a long sentence is spoken in full, with no «Фрагмент обрізано» warning |
 | 45 | Reader: PDF lines are joined before chunking | In a PDF whose sentences wrap across visual lines, the audio flows without a prosody break at each line end; fragments end on sentence boundaries and reach up to 1000 characters. A blank line in the source still starts a new paragraph |
+| 46 | Reader: DOCX, ODT and TXT files | Pick or drop a small `.docx`, `.odt` and `.txt` file: each is parsed whole and written as numbered parts like a PDF; an unsupported extension (for example `.doc`) is rejected with the formats error |
 
 ## Checks before a release
 

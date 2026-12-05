@@ -59,7 +59,7 @@ UA_TTS_Client/
 │   ├── Audio/
 │   │   ├── BassAudioPlayerService.cs ManagedBass playback from memory
 │   │   ├── AudioExportService.cs     synthesis → concatenation → conversion → atomic write
-│   │   ├── ReaderBookExportService.cs  PDF book → numbered parts (streams WAV, manifest) — see architecture/Flows.md §5
+│   │   ├── ReaderBookExportService.cs  document book → numbered parts (streams WAV, manifest) — see architecture/Flows.md §5
 │   │   ├── WavAudioConcatenator.cs   RIFF/fmt/data validation and concatenation
 │   │   └── WavStreamWriter.cs        streams WAV fragments to disk (Reader parts)
 │   ├── Automation/
@@ -80,7 +80,7 @@ UA_TTS_Client/
 │   │   ├── SettingsViewModel.cs      settings editing and saving
 │   │   ├── ChunkingModeOption.cs     record for the chunking ComboBox
 │   │   ├── ExportFormatOption.cs     record for the export ComboBox
-│   │   ├── ReaderViewModel.cs        PDF book export, progress, resume
+│   │   ├── ReaderViewModel.cs        document book export, progress, resume
 │   │   └── CharacterVoiceViewModel.cs        placeholder
 │   └── Design/DesignData.cs          preview-only fakes for the Rider designer
 ├── Views/
@@ -144,7 +144,7 @@ Other types: `WavAudioConcatenator` is a static class (no interface). `PreviewTt
 | `Views/MainWindow.axaml` | `MainWindowViewModel` | status bar, tabs, mini player |
 | `Views/Tabs/QuickTtsView.axaml` | `QuickTtsViewModel` | text, capture, synthesis, export, queue status |
 | `Views/Tabs/SettingsView.axaml` | `SettingsViewModel` | settings |
-| `Views/Tabs/ReaderView.axaml` | `ReaderViewModel` | PDF book export, progress, resume (drag & drop) |
+| `Views/Tabs/ReaderView.axaml` | `ReaderViewModel` | document book export, progress, resume (drag & drop) |
 | `Views/Tabs/CharacterVoiceView.axaml` | `CharacterVoiceViewModel` | placeholder |
 
 For the runtime behavior of these classes see `architecture/Flows.md`.
