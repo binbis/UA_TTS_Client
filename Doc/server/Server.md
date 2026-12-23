@@ -3,7 +3,7 @@
 > **Purpose:** the Python TTS server: components, startup, the synthesis and verbalization pipelines, data files, environment and limits.
 > **Audience:** developers, and users who run the server.
 > **Source of truth:** `Server_py/server.py`, `Server_py/verbalizer.py`, `Server_py/run_server.sh`, `Server_py/requirements.txt`, `Server_py/packaging/`, `.github/workflows/build-server.yml`.
-> **Verified:** 2026-12-23. Code and the packaged Linux server were checked on Arch; the Windows artifact must be verified manually after download.
+> **Verified:** 2026-12-23. Requirements pins and the packaged Linux server were checked on Arch; the Windows artifact must be verified manually after download.
 
 ## Components
 
@@ -121,11 +121,11 @@ Examples of entries: `"Google": "Гугл"`, `"Windows": "Віндовс"`, `"co
 ## Environment
 
 - Tested with Python 3.14 on the reference machine. The documented minimum is 3.10; other versions are not verified. The PyInstaller package is built with Python 3.12, so that the Torch CUDA wheels are available.
-- Dependencies: `Server_py/requirements.txt`. Some packages are installed from GitHub (`git+https`), so Git must be available.
+- Direct runtime dependencies are pinned in `Server_py/requirements.txt`; Git dependencies use exact commits. Some packages are installed from GitHub (`git+https`), so Git must be available.
 - The packaged server (`Server_py/packaging/UA_TTS_Server.spec`, onedir) needs no Python on the user side: the interpreter and all dependencies, including the Torch CUDA libraries, are inside `_internal/`. `voices/*.pt` and `dictionary.json` stay next to the executable as user data. The Linux package is checked on the reference Arch machine. The Windows package is built by GitHub Actions and must be run manually on Windows 11 after download; Linux checks do not validate a Windows frozen bundle.
 - `ukrainian-tn==0.7.0` (verbalization) is a Rust library with `abi3` wheels: one wheel per platform covers Python 3.9 and newer. A Windows wheel exists and the library was run on Windows as part of the packaged server. It runs on the CPU.
 - `torch` is not listed in `requirements.txt`. It is installed as a dependency of `styletts2-inference`, which requires `torch` and `torchaudio`. The reference machine has `torch 2.14.1+cu130`. CUDA notes are in `user/Installation.md`.
-- `numpy<2` is pinned.
+- `numpy==1.26.4` is pinned in `requirements.txt` because the model stack requires NumPy 1.x.
 - ffmpeg is provided by `static-ffmpeg` in the source tree. If the package is installed, `static_ffmpeg.add_paths()` runs at startup. `pydub` uses ffmpeg for conversion. In the packaged server the ffmpeg binary is bundled (from `imageio-ffmpeg`) and preferred, so conversion works offline.
 
 ## Limits and behavior to know

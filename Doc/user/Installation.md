@@ -3,7 +3,7 @@
 > **Purpose:** install and start the TTS server and the desktop client.
 > **Audience:** users, and developers who run the application for the first time.
 > **Source of truth:** `Server_py/requirements.txt`, `Server_py/run_server.sh`, `UA_TTS_Client.csproj`.
-> **Verified:** 2026-11-25. Linux was run on the reference machine; Windows 11 was run on a real Windows machine (packaged server and client: hotkey, synthesis, playback, export).
+> **Verified:** 2026-12-23. Requirements pins were checked against the Arch environment; verify a newly built Windows artifact manually after download.
 
 ## Requirements
 
@@ -20,7 +20,7 @@ Notes:
 
 - The `bass` package in the `extra` repository is the game *Beneath A Steel Sky*, not the audio library. Install `libbass` from AUR.
 - The `ManagedBass` NuGet package contains only the managed wrapper. The native library must be installed separately.
-- `torch` is not pinned in `requirements.txt`. It is installed as a dependency of `styletts2-inference`. On Linux, the PyPI build pulls in the CUDA runtime packages; the reference machine has `torch 2.14.1+cu130`. On Windows the PyPI build is usually CPU-only. Install the CUDA build of PyTorch from the PyTorch website before installing the requirements. With the packaged server the CUDA build of Torch comes inside the package; synthesis on Windows was verified with it.
+- The direct packages in `requirements.txt` are pinned to the current working environment. `torch` remains outside that file because its CUDA build is platform-specific. On Linux, the reference source environment has `torch 2.14.1+cu130`; on Windows, install a CUDA build before the requirements if running from source. The packaged server contains its own CUDA Torch libraries; manually verify a newly built Windows artifact after download.
 
 ## Server on Linux
 
