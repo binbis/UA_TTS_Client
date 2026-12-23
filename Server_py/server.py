@@ -182,7 +182,7 @@ def _run_check():
     modules = [
         "torch",
         "flask",
-        "styletts2_inference",
+        "styletts2_inference.models",
         "ukrainian_word_stress",
         "ipa_uk",
         "verbalizer",

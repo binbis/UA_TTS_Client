@@ -70,8 +70,11 @@ Notes:
 - Torch is installed **first** from the PyTorch CUDA index, otherwise pip
   pulls the CPU-only wheel from PyPI (on Windows this is the usual trap).
 - `dist/`, `.build-venv/` and `build/` are not committed to git.
-- `--check` verifies that the critical imports work and exits without
-  loading the model (used as the CI smoke test).
+- `--check` verifies the critical imports, including
+  `styletts2_inference.models`, and exits without loading or downloading the
+  model. The Linux CI job runs this check on its packaged server. The Windows
+  artifact is uploaded without being run; verify it manually on Windows 11
+  after downloading it.
 
 ## Run the packaged server
 

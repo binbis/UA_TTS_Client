@@ -66,6 +66,9 @@ for package in (
     "librosa",
     "sentencepiece",
     "styletts2_inference",
+    # transformers may import this optional package dynamically. Its
+    # python_depends.json is read at runtime and must be included as data.
+    "kernels",
     # ukrainian_word_stress -> ukrainian_accentor loads accentor-lite.pt
     # from the package directory via torch.package at import time.
     "ukrainian_word_stress",

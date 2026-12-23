@@ -3,7 +3,7 @@
 > **Purpose:** how to build and run the client and the server, what the project facts are, how changes are verified without a test project, and the environment of the reference machine.
 > **Audience:** developers and AI agents.
 > **Source of truth:** `UA_TTS_Client.csproj`, `UA_TTS_Client.sln`, `Server_py/run_server.sh`, `.gitignore`.
-> **Verified:** 2026-11-25.
+> **Verified:** 2026-12-23. Linux packaging check confirmed on Arch; Windows artifact verification is manual after download.
 
 ## Commands
 
@@ -22,7 +22,9 @@ dotnet run             # opens the window; the server must be running
 The server package is built by GitHub Actions (`.github/workflows/build-server.yml`):
 a manual run builds the Linux and Windows packages and uploads them as
 artifacts (downloadable from the workflow run page; no release is created). The
-same build can be run by hand with `Server_py/packaging/README.md`.
+Linux job runs the packaged server's `--check`; the Windows artifact is
+uploaded without being run and should be verified manually after download.
+The same build can be run by hand with `Server_py/packaging/README.md`.
 
 Open `UA_TTS_Client.sln` in Rider to work in the IDE. Installation steps are in `user/Installation.md`.
 

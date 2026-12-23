@@ -36,7 +36,7 @@ dotnet run                    # client; the server must already be running
 ./Server_py/run_server.sh     # server; the script changes into Server_py/ itself
 ```
 
-There is no lint, format, code generation or CI configuration, and no test project (a decision; see `Doc/Roadmap.md`).
+There is no lint, format, code generation or test project (a decision; see `Doc/Roadmap.md`). `.github/workflows/build-server.yml` builds Linux and Windows server artifacts; Linux runs `--check`, while Windows verification is manual after download.
 
 ## Rules that must not be broken
 

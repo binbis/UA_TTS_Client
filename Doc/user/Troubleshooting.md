@@ -3,7 +3,7 @@
 > **Purpose:** typical problems with their causes and fixes, and the limits of the current version.
 > **Audience:** users.
 > **Source of truth:** `reference/Native_Libraries.md`, `server/Server.md`, `architecture/Flows.md`, and the code paths named below.
-> **Verified:** 2026-12-05.
+> **Verified:** 2026-12-23 against the server code and the reported startup log.
 
 ## The server is offline («Офлайн»)
 
@@ -18,6 +18,15 @@ The message shown is the server's error text. Common cases:
 
 - `No voices loaded`: the `voices/` folder is empty or the voice files did not load. Check the server console.
 - `No audio generated`: the text had nothing to pronounce.
+
+## Packaged server exits during startup
+
+If the log contains `Cannot load dependency data` and references
+`_internal/kernels/_internals/python_depends.json`, the package is missing
+runtime data required by `transformers`. Download a newly built server package
+after the packaging fix. Replace the complete package folder, including
+`_internal/`, rather than only the executable; back up user data such as
+`voices/`, `dictionary.json`, the model cache and logs first.
 
 ## The server console shows «Помилка словника» (dictionary error)
 

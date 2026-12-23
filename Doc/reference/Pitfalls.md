@@ -3,7 +3,7 @@
 > **Purpose:** the mistakes that were already made or are easy to make in this project, each with its symptom and the rule that prevents it.
 > **Audience:** developers and AI agents.
 > **Source of truth:** the code and the verified runs described in the owner documents linked below.
-> **Verified:** 2026-11-25.
+> **Verified:** 2026-12-23 against the server packaging code.
 
 ## Server
 
@@ -52,3 +52,7 @@
 30. **A broken `config.json`.** The client starts with the defaults and logs a warning. The next save overwrites the broken file. (`user/Configuration.md`)
 31. **`Server_py/venv/` is not tracked.** It is ignored by the rule at `.gitignore` line 49. Do not commit it. (`development/Build_and_Run.md`)
 32. **User data files.** `Server_py/dictionary.json` and `Server_py/voices/` are project data. Do not change or commit them without a request. (`development/Build_and_Run.md`)
+
+## Server packaging
+
+33. **PyInstaller omits runtime package data.** Symptom: the packaged server exits during startup with `Cannot load dependency data` for `kernels/_internals/python_depends.json`. Rule: collect the `kernels` package data in the spec and make `--check` import `styletts2_inference.models`; verify the Windows artifact manually after download. (`server/Server.md`)
